@@ -69,7 +69,7 @@ public final class MDNSNWBrowser {
     public init(serviceType: String) {
         // NWBrowser expects no trailing dot; strip if caller included one.
         self.serviceType = serviceType.hasSuffix(".") ? String(serviceType.dropLast()) : serviceType
-        self.logger = Logger(subsystem: "com.fj-studios.netkit", category: "MDNSNWBrowser")
+        self.logger = Logger(subsystem: NetKitQueueLabel.prefix, category: "MDNSNWBrowser")
     }
 
     // MARK: - Lifecycle

@@ -64,7 +64,7 @@ public final class MDNSAdvertiser {
         self.name = name
         self.port = port
         self.txtRecord = txtRecord
-        self.logger = Logger(subsystem: "com.fj-studios.netkit", category: "MDNSAdvertiser")
+        self.logger = Logger(subsystem: NetKitQueueLabel.prefix, category: "MDNSAdvertiser")
     }
 
     // MARK: - Lifecycle
