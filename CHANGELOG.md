@@ -3,6 +3,64 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## 3.2.0 (2026-12-02): the portable target, Bonjour, and CoreKit 0.18.0
+
+Minor. The public surface grows; nothing was removed.
+
+### Added: a portable NetKit target with its own ratchet (#26)
+
+`NetworkKit` is the portable target and now carries a ratchet of its own, so an
+Apple-only import cannot drift into it unnoticed. Reachability is marked
+deprecated here in favour of CoreKit's `ReachabilityProviding` — one protocol in
+the portable target with `NWPathReachability` on Apple and
+`GetifaddrsReachability` on POSIX, chosen by `CoreKitPlatformAssembly`.
+
+A static-musl cross-build gate runs on the Mac agent, with no Linux runner.
+
+### Added: Bonjour / mDNS (#27)
+
+`BonjourNetworkBrowsing`, `BonjourNetworkBrowsingDelegate` and
+`BonjourServiceResolving` as plain protocols in `NetKitApple`, with
+`MDNSNWBrowser` and `MDNSAdvertiser` over `NWBrowser` as the Apple conformances.
+
+**There is deliberately no Avahi arm.** Nothing on Linux discovers a service
+today, and an implementation with no caller passes every unit test while
+shipping nothing. When a Linux consumer needs mDNS, the protocols lift into
+`NetworkKit` and an `AvahiBrowser` joins them behind the same seam — the shape
+CoreKit 0.18.0 established for logging and reachability.
+
+### Changed: CoreKit floor is 0.18.0
+
+Raised from `0.16.0`. 0.18.0 is the release that carries the other half of spec
+c8fa126c — `LoggingProviding`, `ReachabilityProviding` and the capacity probers
+— which this target's own deprecation notes already refer to.
+
+**This matters to consumers more than it looks.** The previously released
+`v2.4.0` pins `FJ-Studios/CoreKit from: "0.1.0"`, and because
+`FJ-Studios/CoreKit` is a GitHub transfer redirect to `obyw-one/CoreKit`, SwiftPM
+saw two identities for one package and warned `'netkit': Conflicting identity for
+corekit`. Any consumer still resolving `2.4.x` carries that warning; moving to
+`3.2.0` clears it.
+
+### Fixed: the logger subsystem is `one.obyw.netkit` (#27 review)
+
+`MDNSAdvertiser` and `MDNSNWBrowser` used `com.fj-studios.netkit`, which matches
+neither fleet convention — decision `fec0c02c` sets `eu.fj-studios.shikki.*` for
+FJ-Studios and `one.obyw.<product>.*` for OBYW-ONE, and that string was `com.`.
+Both now reference `NetKitQueueLabel.prefix`, the constant that already held the
+correct value, rather than a third literal.
+
+### Gate
+
+`swift test --skip Live` at `d885715`, the commit this tag carries:
+
+```
+283 tests in 39 suites   PASSED
+```
+
+The live PocketBase suites are skipped: they require `NETKIT_POCKETBASE_URL` and
+a running server via `scripts/pocketbase-live.sh`.
+
 ## [Unreleased]
 
 ## [3.1.0] — 2026-11-13
