@@ -128,6 +128,21 @@ public final class MDNSAdvertiser {
 
 // MARK: - PublishDelegate
 
+/// `NetService`'s publish callbacks, forwarded to ``MDNSAdvertiser`` on the main
+/// actor.
+///
+/// ## Why `@unchecked Sendable` stays here
+///
+/// `NetServiceDelegate` requires `NSObject` inheritance and `NSObject` is not
+/// `Sendable` — the first of the three reasons spec 610d808a BR-LS-06 admits — so
+/// the conformance is a NAMED ALLOWANCE in `UncheckedSendableRatchetTests`.
+///
+/// Unlike the other two allowances in this target, this one guards nothing: both
+/// stored properties are `let`, and the only state the delegate influences
+/// (`isAdvertising`) lives on ``MDNSAdvertiser``, which is `@MainActor`, and is
+/// reached through a `@MainActor` closure hopped onto that actor. There is no
+/// mutable state here for a lock to cover, so none is added — a lock whose only
+/// job is to make an allowance look addressed is noise.
 private final class PublishDelegate: NSObject, NetServiceDelegate, @unchecked Sendable {
 
     private let logger: Logger

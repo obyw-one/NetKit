@@ -11,6 +11,7 @@
 //  every CLI invocation.
 //
 
+import CoreKit
 import Foundation
 import Testing
 @testable import NetKit
@@ -19,21 +20,31 @@ import FoundationNetworking
 #endif
 
 /// `EndPoint` is a protocol, so a test supplies its own conformer — same shape
-/// as `MockEndPoint` in `MockNetworkServiceTests`.
-private struct SendEndPoint: EndPoint, @unchecked Sendable {
+/// as `MockEndPoint` in `MockNetworkServiceTests`, which is now literally true.
+///
+/// It was `@unchecked Sendable` because `body` and `queryParams` were STORED
+/// `[String: Any]?` properties, and `[String: Any]` is not `Sendable` — so the
+/// attribute was the price of storing state this test never sets (every call
+/// site is a bare `SendEndPoint()`). `MockEndPoint` satisfies the same two
+/// requirements with computed `nil`, needs no attribute, and compiles under
+/// strict concurrency: there was no shared mutable state, so the fix is to stop
+/// storing it, not to add a lock.
+private struct SendEndPoint: EndPoint {
     var host: String = "umami.example.com"
     var path: String = "/api/send"
     var method: RequestMethod = .POST
     var header: [String: String]?
-    var body: [String: Any]?
-    var queryParams: [String: Any]?
+    // swiftlint:disable:next untyped_wire_dictionary superfluous_disable_command
+    var body: [String: Any]? { nil }
+    // swiftlint:disable:next untyped_wire_dictionary superfluous_disable_command
+    var queryParams: [String: Any]? { nil }
 }
 
 @Suite("UmamiAnswer — every shape umami actually returns must decode")
 struct UmamiAnswerTests {
 
     private func decode(_ json: String) throws -> UmamiAnswer {
-        try JSONDecoder().decode(UmamiAnswer.self, from: Data(json.utf8))
+        try JSONCodec().decode(UmamiAnswer.self, from: Data(json.utf8))
     }
 
     @Test("T-UA-01: the full object still decodes — the rich case was never the bug")
@@ -76,8 +87,8 @@ struct UmamiAnswerTests {
     @Test("T-UA-06: round-trips through encode/decode")
     func roundTrips() throws {
         let original = UmamiAnswer(cache: "c", sessionId: nil, visitId: "v")
-        let data = try JSONEncoder().encode(original)
-        let back = try JSONDecoder().decode(UmamiAnswer.self, from: data)
+        let data = try JSONCodec().encode(original)
+        let back = try JSONCodec().decode(UmamiAnswer.self, from: data)
         #expect(back == original)
     }
 
@@ -120,7 +131,7 @@ struct UmamiAnswerTests {
 struct UmamiAnswerAcceptanceTests {
 
   private func decode(_ json: String) throws -> UmamiAnswer {
-    try JSONDecoder().decode(UmamiAnswer.self, from: Data(json.utf8))
+    try JSONCodec().decode(UmamiAnswer.self, from: Data(json.utf8))
   }
 
   @Test("T-ACC-01: the bot-rejection body is REJECTED, not accepted")
