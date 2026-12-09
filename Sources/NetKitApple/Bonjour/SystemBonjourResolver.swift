@@ -24,7 +24,7 @@ public final class SystemBonjourResolver: BonjourServiceResolving {
     /// - Returns: Resolved service with host, port, and parsed TXT record.
     /// - Throws: ``BonjourDiscoveryError/resolutionTimeout`` on timeout or
     ///   delegate-reported failure.
-    public func resolve(_ service: BonjourServiceDescriptor, timeout: TimeInterval) async throws -> BonjourResolvedService {
+    @concurrent public func resolve(_ service: BonjourServiceDescriptor, timeout: TimeInterval) async throws -> BonjourResolvedService {
         try await withCheckedThrowingContinuation { continuation in
             // NetService.resolve MUST run on a RunLoop — dispatch to main.
             DispatchQueue.main.async {

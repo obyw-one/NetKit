@@ -20,11 +20,11 @@ public struct UmamiReadClient: Sendable {
     self.config = config
   }
 
-  public func stats(in range: UmamiReadRange) async throws -> UmamiReadStats {
+  @concurrent public func stats(in range: UmamiReadRange) async throws -> UmamiReadStats {
     try await networkService.sendRequest(endpoint: UmamiReadEndPoint.stats(config: config, range: range))
   }
 
-  public func pageViews(
+  @concurrent public func pageViews(
     in range: UmamiReadRange, unit: UmamiReadUnit = .day, timezone: String = "UTC"
   ) async throws -> UmamiPageViewSeries {
     try await networkService.sendRequest(
@@ -32,14 +32,14 @@ public struct UmamiReadClient: Sendable {
         config: config, range: range, unit: unit, timezone: timezone))
   }
 
-  public func metrics(
+  @concurrent public func metrics(
     _ type: UmamiMetricType, in range: UmamiReadRange, limit: Int? = nil
   ) async throws -> [UmamiMetricRow] {
     try await networkService.sendRequest(
       endpoint: UmamiReadEndPoint.metrics(config: config, range: range, type: type, limit: limit))
   }
 
-  public func events(
+  @concurrent public func events(
     in range: UmamiReadRange, search: String? = nil, page: Int = 1, pageSize: Int = 20
   ) async throws -> UmamiEventPage {
     try await networkService.sendRequest(
@@ -47,7 +47,7 @@ public struct UmamiReadClient: Sendable {
         config: config, range: range, search: search, page: page, pageSize: pageSize))
   }
 
-  public func eventSeries(
+  @concurrent public func eventSeries(
     in range: UmamiReadRange, unit: UmamiReadUnit = .hour, timezone: String = "UTC"
   ) async throws -> [UmamiSeriesPoint] {
     try await networkService.sendRequest(
@@ -55,14 +55,14 @@ public struct UmamiReadClient: Sendable {
         config: config, range: range, unit: unit, timezone: timezone))
   }
 
-  public func active() async throws -> UmamiActiveVisitors {
+  @concurrent public func active() async throws -> UmamiActiveVisitors {
     try await networkService.sendRequest(endpoint: UmamiReadEndPoint.active(config: config))
   }
 
   /// How many times the named custom event was recorded in `range`. Zero when
   /// umami has no row for that name — which is the answer a bot-rejected `200`
   /// produces, and the reason a send's HTTP status alone proves nothing.
-  public func eventCount(named name: String, in range: UmamiReadRange) async throws -> Int {
+  @concurrent public func eventCount(named name: String, in range: UmamiReadRange) async throws -> Int {
     let rows = try await metrics(.event, in: range)
     return rows.first(where: { $0.x == name })?.y ?? 0
   }
