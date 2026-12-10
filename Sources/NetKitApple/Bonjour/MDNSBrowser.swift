@@ -1,3 +1,4 @@
+#if canImport(Darwin)
 import Foundation
 import os
 
@@ -195,3 +196,4 @@ private final class BrowserDelegateAdapter: BonjourNetworkBrowsingDelegate, @unc
 
     func bonjourBrowser(didNotSearch error: any Error) {}
 }
+#endif

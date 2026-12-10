@@ -57,9 +57,20 @@ public enum BonjourTXTRecord {
     /// - Parameter values: Dictionary of TXT key-value pairs to encode.
     /// - Returns: Encoded TXT record data suitable for ``NetService/setTXTRecord(_:)``.
     public static func encode(_ values: [String: String]) -> Data {
+        #if canImport(Darwin)
         let bytes: [String: Data] = values.reduce(into: [:]) { acc, pair in
             acc[pair.key] = Data(pair.value.utf8)
         }
         return NetService.data(fromTXTRecord: bytes)
+        #else
+        var encoded = Data()
+        for key in values.keys.sorted() {
+            let entry = Data("\(key)=\(values[key] ?? "")".utf8)
+            guard entry.count <= Int(UInt8.max) else { continue }
+            encoded.append(UInt8(entry.count))
+            encoded.append(entry)
+        }
+        return encoded
+        #endif
     }
 }

@@ -1,3 +1,4 @@
+#if canImport(Darwin)
 import Foundation
 import Testing
 
@@ -242,3 +243,4 @@ struct MDNSBrowserTests {
         #expect(noURL.baseURL == nil)
     }
 }
+#endif
