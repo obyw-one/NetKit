@@ -1,3 +1,4 @@
+#if canImport(Darwin)
 import Foundation
 
 // MARK: - SystemBonjourBrowser
@@ -80,3 +81,4 @@ public final class SystemBonjourBrowser: NSObject, BonjourNetworkBrowsing, NetSe
         )
     }
 }
+#endif

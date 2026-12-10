@@ -1,3 +1,4 @@
+#if canImport(Darwin)
 import Foundation
 
 // MARK: - SystemBonjourResolver
@@ -90,3 +91,4 @@ private final class ResolveHandler: NSObject, NetServiceDelegate, @unchecked Sen
         continuation.resume(throwing: BonjourDiscoveryError.resolutionTimeout)
     }
 }
+#endif
