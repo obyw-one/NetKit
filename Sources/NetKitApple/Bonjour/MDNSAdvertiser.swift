@@ -1,3 +1,4 @@
+#if canImport(os)
 import Foundation
 import os
 
@@ -148,3 +149,4 @@ private final class PublishDelegate: NSObject, NetServiceDelegate, @unchecked Se
         Task { @MainActor in onStateChange(false) }
     }
 }
+#endif
