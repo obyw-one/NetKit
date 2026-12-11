@@ -1,3 +1,4 @@
+#if canImport(os)
 import Foundation
 import Testing
 
@@ -114,3 +115,4 @@ struct MDNSAdvertiserTests {
         #expect(!advertiser.isAdvertising)
     }
 }
+#endif
