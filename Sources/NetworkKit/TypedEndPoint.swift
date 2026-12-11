@@ -7,7 +7,7 @@ import FoundationNetworking
 /// An endpoint whose request body is a typed `Encodable` value instead of a `[String: Any]` dictionary.
 ///
 /// It shares the route description with ``EndPoint`` through ``RequestDescribing`` and adds only the typed body;
-/// ``NetworkProtocol/createRequest(typedEndPoint:)`` encodes it through the fleet codec, and a value that cannot be
+/// ``NetworkProtocol/createRequest(typedEndPoint:)`` (sent by ``TypedNetworkClient``) encodes it through the fleet codec, and a value that cannot be
 /// encoded is `NetworkError.bodyEncodingFailed`, never a silently dropped body.
 public protocol TypedEndPoint: RequestDescribing {
     associatedtype RequestBody: Encodable & Sendable
@@ -42,18 +42,5 @@ public extension NetworkProtocol {
             }
         }
         return request
-    }
-
-    /// The typed-body twin of ``sendRequest(endpoint:)``: same status check, same decode step.
-    func sendRequest<T: Decodable & Sendable>(typedEndpoint: some TypedEndPoint) async throws -> T {
-        let urlRequest = try createRequest(typedEndPoint: typedEndpoint)
-        let (data, response) = try await URLSession.shared.data(for: urlRequest)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw NetworkError.requestFailed(description: "Unexpected HTTP answer")
-        }
-        guard 200..<400 ~= httpResponse.statusCode else {
-            throw NetworkError.unexpectedStatusCode(httpResponse.statusCode, headers: httpResponse.allHeaderFields.map(String.init(describing:)).joined(separator: "\n"))
-        }
-        return try decodeResponse(data)
     }
 }
