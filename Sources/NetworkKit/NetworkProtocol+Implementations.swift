@@ -12,7 +12,7 @@ import FoundationNetworking
 #endif
 
 public extension NetworkProtocol {
-    func sendRequest<T: Decodable & Sendable>(endpoint: EndPoint) async throws -> T {
+    @concurrent func sendRequest<T: Decodable & Sendable>(endpoint: EndPoint) async throws -> T {
         let urlRequest = try createRequest(endPoint: endpoint)
         let (data, response) = try await URLSession.shared.data(for: urlRequest)
 
@@ -37,6 +37,7 @@ public extension NetworkProtocol {
             if let injected = injectedDecoder() {
                 decoder = injected
             } else {
+                // swiftlint:disable:next json_primitive_outside_the_codec
                 decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .custom(decoder.pocketbaseDateDecodingStrategy())
             }
@@ -75,6 +76,7 @@ public extension NetworkProtocol {
             }
 
             do {
+                // swiftlint:disable:next json_primitive_outside_the_codec
                 let decodedResponse = try (injectedDecoder() ?? JSONDecoder()).decode(T.self, from: data)
                 resultHandler(.success(decodedResponse))
             } catch let error as DecodingError {

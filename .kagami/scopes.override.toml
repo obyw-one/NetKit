@@ -84,3 +84,15 @@ test_file_patterns = ["**/NetworkKitTests/Portability/*.swift"]
 expected_test_min = 5
 timeout_seconds = 300
 description = "No Apple-only import and no Apple-capability condition in Sources/NetworkKit outside Platform/; no second InterfaceType vocabulary. Run: kagami test --scope NetKitPortability"
+
+[[scopes]]
+name = "NetKit"
+language = "swift"
+package_path = "."
+test_target_name = "NetKitTests"
+module_patterns = ["NetKitTests"]
+type_patterns = ["PackageManifestRatchetTests"]
+test_file_patterns = ["**/NetworkKitTests/LanguageMode/**.swift"]
+expected_test_min = 6
+timeout_seconds = 300
+description = "Swift 6.2 language mode: the manifest ratchet. It owns one directory so no test file is run by two scopes. Run: kagami test --scope NetKit --strict"

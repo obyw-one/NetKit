@@ -23,7 +23,7 @@ public struct UmamiTrackUseCase: TrackUseCaseProtocol {
   }
 
   @discardableResult
-  public func execute(_ params: TrackInfoProtocol) async throws(TrackUseCaseError) -> UmamiAnswer {
+  @concurrent public func execute(_ params: TrackInfoProtocol) async throws(TrackUseCaseError) -> UmamiAnswer {
     let endPoint = UmamiEndPoint.track(
       config: config,
       url: params.url,
