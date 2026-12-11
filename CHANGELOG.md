@@ -3,6 +3,33 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## 3.3.0 (2026-12-11): typed request bodies, an injected transport, and the Linux Bonjour fix
+
+Minor. The public surface grows; nothing was removed and no existing `EndPoint` conformer changes.
+
+### Added: `TypedEndPoint`, a request body that is an `Encodable` value (#34)
+
+`EndPoint` could only carry a `[String: Any]` body, which the fleet lint bans. A new
+`RequestDescribing` base protocol holds the route (host, path, method, header and the
+scheme/port defaults); `EndPoint` extends it with its untyped body and query, exactly as
+before, and `TypedEndPoint` extends it with a typed `requestBody`. `NoRequestBody` is the
+body type of an endpoint that sends none. `createRequest(typedEndPoint:)` encodes the body
+through CoreKit's `JSONCodec`; a value that cannot be encoded is
+`NetworkError.bodyEncodingFailed`, never a silently dropped body.
+
+### Added: `TypedNetworkClient` over an injected `HTTPTransport` (#35, folded into #34)
+
+`HTTPTransport` is the seam `PocketTransport` already was: `URLSessionPocketTransport` is the
+live implementation and `MockPocketTransport` the test stub, and both now conform, so no
+sibling type was added. `TypedNetworkClient(transport:network:)` takes both collaborators as
+protocol-typed parameters with resolving defaults, sends a `TypedEndPoint`, requires a 2xx/3xx
+status (`NetworkError.unexpectedStatusCode`) and decodes the answer.
+
+### Fixed: the Bonjour files compile away on Linux (#33)
+
+The Apple-only Bonjour files in `NetKitApple` are now conditionally compiled, so
+`main`'s `linux-build` goes green again.
+
 ## 3.2.0 (2026-12-02): the portable target, Bonjour, and CoreKit 0.18.0
 
 Minor. The public surface grows; nothing was removed.
