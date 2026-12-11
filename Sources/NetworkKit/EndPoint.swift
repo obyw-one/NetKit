@@ -18,7 +18,7 @@ public enum RequestMethod: String, Sendable {
     case PATCH
 }
 
-public protocol EndPoint: Sendable {
+public protocol RequestDescribing: Sendable {
     var host: String { get }
     var port: Int? { get }
     var scheme: String { get }
@@ -27,15 +27,18 @@ public protocol EndPoint: Sendable {
     var path: String { get }
     var method: RequestMethod { get }
     var header: [String: String]? { get }
-    var body: [String: Any]? { get }
-    var queryParams: [String: Any]? { get }
 }
 
-extension EndPoint {
+extension RequestDescribing {
     public var scheme: String { "https" }
     public var port: Int? { nil }
     public var apiPath: String { "" }
     public var apiFilePath: String { "" }
+}
+
+public protocol EndPoint: RequestDescribing {
+    var body: [String: Any]? { get }
+    var queryParams: [String: Any]? { get }
 }
 
 // MARK: - Useful to manage url of endPoint
