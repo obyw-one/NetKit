@@ -73,7 +73,7 @@ public final class DLNABrowser: Sendable {
     // MARK: - Browse Server Content
 
     /// Browse a server's Content Directory via SOAP.
-    public func browse(server: DiscoveredServer, objectID: String = "0") async throws -> [DLNAMediaItem] {
+    @concurrent public func browse(server: DiscoveredServer, objectID: String = "0") async throws -> [DLNAMediaItem] {
         let soapBody = """
         <?xml version="1.0" encoding="UTF-8"?>
         <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"
@@ -225,7 +225,7 @@ public final class DLNABrowser: Sendable {
     /// Browse a container and return BOTH folders and media items.
     /// Root of MiniDLNA/Plex/Jellyfin holds only containers — `browse()`
     /// drops them and returns empty, so the iPad UI showed nothing.
-    public func browseEntries(server: DiscoveredServer, objectID: String = "0") async throws -> DLNABrowseEntries {
+    @concurrent public func browseEntries(server: DiscoveredServer, objectID: String = "0") async throws -> DLNABrowseEntries {
         let soapBody = """
         <?xml version="1.0" encoding="UTF-8"?>
         <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"

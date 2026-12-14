@@ -130,7 +130,7 @@ public struct PocketClient: PocketClientProtocol {
 
     // MARK: Records
 
-    public func list<Record: Decodable & Sendable>(
+    @concurrent public func list<Record: Decodable & Sendable>(
         collection: String,
         query: PocketQuery = PocketQuery(),
         token: String? = nil
@@ -138,7 +138,7 @@ public struct PocketClient: PocketClientProtocol {
         try await decoded(.list(config: config, collection: collection, query: query, token: token))
     }
 
-    public func view<Record: Decodable & Sendable>(
+    @concurrent public func view<Record: Decodable & Sendable>(
         collection: String,
         id: String,
         expand: String? = nil,
@@ -150,7 +150,7 @@ public struct PocketClient: PocketClientProtocol {
         ))
     }
 
-    public func create<Record: Decodable & Sendable>(
+    @concurrent public func create<Record: Decodable & Sendable>(
         collection: String,
         payload: PocketPayload,
         token: String? = nil
@@ -159,7 +159,7 @@ public struct PocketClient: PocketClientProtocol {
     }
 
     /// Create a record from a `Codable` model.
-    public func create<Record: Decodable & Sendable>(
+    @concurrent public func create<Record: Decodable & Sendable>(
         collection: String,
         record: some Encodable,
         token: String? = nil
@@ -167,7 +167,7 @@ public struct PocketClient: PocketClientProtocol {
         try await create(collection: collection, payload: PocketPayload(record), token: token)
     }
 
-    public func update<Record: Decodable & Sendable>(
+    @concurrent public func update<Record: Decodable & Sendable>(
         collection: String,
         id: String,
         payload: PocketPayload,
@@ -178,7 +178,7 @@ public struct PocketClient: PocketClientProtocol {
 
     /// Update a record from a `Codable` model. Every field of the model is sent;
     /// send a narrower model to patch fewer fields.
-    public func update<Record: Decodable & Sendable>(
+    @concurrent public func update<Record: Decodable & Sendable>(
         collection: String,
         id: String,
         record: some Encodable,
@@ -187,13 +187,13 @@ public struct PocketClient: PocketClientProtocol {
         try await update(collection: collection, id: id, payload: PocketPayload(record), token: token)
     }
 
-    public func delete(collection: String, id: String, token: String? = nil) async throws(PocketError) {
+    @concurrent public func delete(collection: String, id: String, token: String? = nil) async throws(PocketError) {
         _ = try await send(.delete(config: config, collection: collection, id: id, token: token))
     }
 
     // MARK: Authentication
 
-    public func authWithPassword<Record: Decodable & Sendable>(
+    @concurrent public func authWithPassword<Record: Decodable & Sendable>(
         collection: String,
         identity: String,
         password: String
@@ -203,18 +203,18 @@ public struct PocketClient: PocketClientProtocol {
         ))
     }
 
-    public func authRefresh<Record: Decodable & Sendable>(
+    @concurrent public func authRefresh<Record: Decodable & Sendable>(
         collection: String,
         token: String
     ) async throws(PocketError) -> PocketAuthResponse<Record> {
         try await decoded(.authRefresh(config: config, collection: collection, token: token))
     }
 
-    public func requestPasswordReset(collection: String, email: String) async throws(PocketError) {
+    @concurrent public func requestPasswordReset(collection: String, email: String) async throws(PocketError) {
         _ = try await send(.requestPasswordReset(config: config, collection: collection, email: email))
     }
 
-    public func confirmPasswordReset(
+    @concurrent public func confirmPasswordReset(
         collection: String,
         resetToken: String,
         password: String,
@@ -231,7 +231,7 @@ public struct PocketClient: PocketClientProtocol {
 
     // MARK: Custom routes
 
-    public func route<Response: Decodable & Sendable>(
+    @concurrent public func route<Response: Decodable & Sendable>(
         _ path: String,
         query: [String: String] = [:],
         token: String? = nil

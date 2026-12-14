@@ -31,7 +31,7 @@ public struct URLSessionPocketTransport: PocketTransport {
         self.session = session
     }
 
-    public func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    @concurrent public func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         try await session.data(for: request)
     }
 }

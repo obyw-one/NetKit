@@ -50,7 +50,7 @@ public struct PocketConfigEndpoint: ConfigEndpoint {
     /// - Throws: ``ConfigEndpointError/notFound(_:)`` when the collection holds
     ///   no record for the query; ``PocketError`` (unchanged) for everything
     ///   else the server or the transport raises, a rejected token included.
-    public func fetchConfig(_ query: AppConfigQuery) async throws -> AppConfig {
+    @concurrent public func fetchConfig(_ query: AppConfigQuery) async throws -> AppConfig {
         let filter = try "(app_id=\(PocketFilter.literal(query.appId)) && env=\(PocketFilter.literal(query.environment)))"
         let page: PocketListContainer<AppConfig> = try await client.list(
             collection: collection,
