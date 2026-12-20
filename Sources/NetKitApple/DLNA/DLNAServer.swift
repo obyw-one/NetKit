@@ -1,4 +1,5 @@
 #if canImport(Network)
+import CoreKit
 import Foundation
 import Network
 import os
@@ -32,6 +33,7 @@ public final class DLNAServer: Sendable {
     public let friendlyName: String
     public let uuid: String
     public let contentDirectory = ContentDirectory()
+    private let codec: any JSONCoding
 
     private let queue = NetKitQueueLabel.dlnaServer.makeQueue()
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -61,12 +63,18 @@ public final class DLNAServer: Sendable {
         return "http://\(address):\(port)"
     }
 
+    private func url(_ parts: String...) -> String {
+        ([baseURL] + parts).joined(separator: PathSeparator.posix.rawValue)
+    }
+
     public init(
         friendlyName: String = "BrainyTube",
-        uuid: String = UUID().uuidString
+        uuid: String = UUID().uuidString,
+        codec: any JSONCoding = JSONCodec()
     ) {
         self.friendlyName = friendlyName
         self.uuid = uuid
+        self.codec = codec
     }
 
     // MARK: - Lifecycle
@@ -120,7 +128,7 @@ public final class DLNAServer: Sendable {
     // MARK: - SSDP Advertising
 
     private func startAdvertiser() {
-        let location = "\(baseURL)/description.xml"
+        let location = url("description.xml")
         let usn = "uuid:\(uuid)::\(SSDPConstants.mediaServerType)"
 
         let adv = SSDPAdvertiser(location: location, usn: usn)
@@ -280,7 +288,7 @@ public final class DLNAServer: Sendable {
 
     private func handleMetadataRequest(path: String, connection: NWConnection) {
         // Path format: /media/{id}/metadata.json
-        let components = path.split(separator: "/").map(String.init)
+        let components = path.split(separator: PathSeparator.posix.character).map(String.init)
         guard components.count >= 3, components[0] == "media" else {
             sendResponse(connection: connection, status: "404 Not Found", body: "Not Found")
             return
@@ -294,26 +302,26 @@ public final class DLNAServer: Sendable {
         }
 
         // Build JSON with standard fields + app-specific metadata
-        var json: [String: Any] = [
-            "id": item.id,
-            "title": item.title,
-            "mimeType": item.mimeType,
-            "resourceURL": "\(baseURL)/media/\(item.id)/\(item.id).\(item.fileExtension)",
+        var json: [String: JSONValue] = [
+            "id": .string(item.id),
+            "title": .string(item.title),
+            "mimeType": .string(item.mimeType),
+            "resourceURL": .string(url("media", item.id, "\(item.id).\(item.fileExtension)")),
         ]
 
-        if let creator = item.creator { json["creator"] = creator }
-        if let duration = item.duration { json["duration"] = duration }
-        if let fileSize = item.fileSize { json["fileSize"] = fileSize }
+        if let creator = item.creator { json["creator"] = .string(creator) }
+        if let duration = item.usableDuration { json["duration"] = .double(duration) }
+        if let fileSize = item.fileSize { json["fileSize"] = .integer(fileSize) }
         if item.thumbnailPath != nil {
-            json["thumbnailURL"] = "\(baseURL)/media/\(item.id)/thumbnail.jpg"
+            json["thumbnailURL"] = .string(url("media", item.id, "thumbnail.jpg"))
         }
 
         // Merge app-specific metadata
         for (key, value) in item.metadata {
-            json[key] = value
+            json[key] = .string(value)
         }
 
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]),
+        guard let jsonData = try? codec.encode(json),
               let jsonString = String(data: jsonData, encoding: .utf8)
         else {
             sendResponse(connection: connection, status: "500 Internal Server Error", body: "JSON Error")
@@ -332,7 +340,7 @@ public final class DLNAServer: Sendable {
 
     private func handleMediaRequest(path: String, headers: [String: String], connection: NWConnection, headOnly: Bool = false) {
         // Path format: /media/{id}/{filename}
-        let components = path.split(separator: "/").map(String.init)
+        let components = path.split(separator: PathSeparator.posix.character).map(String.init)
         guard components.count >= 3, components[0] == "media" else {
             sendResponse(connection: connection, status: "404 Not Found", body: "Not Found")
             return
