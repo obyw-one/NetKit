@@ -63,8 +63,15 @@ public final class DLNAServer: Sendable {
         return "http://\(address):\(port)"
     }
 
-    private func url(_ parts: String...) -> String {
-        ([baseURL] + parts).joined(separator: PathSeparator.posix.rawValue)
+    internal func url(_ parts: String...) -> String {
+        guard let base = URL(string: baseURL) else {
+            return ([baseURL] + parts).joined(separator: PathSeparator.posix.rawValue)
+        }
+        var url = base
+        for part in parts {
+            url = url.appending(path: part)
+        }
+        return url.absoluteString
     }
 
     public init(

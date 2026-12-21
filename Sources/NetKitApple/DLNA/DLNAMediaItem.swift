@@ -50,13 +50,11 @@ extension DLNAMediaItem {
 
     /// Format duration as HH:MM:SS for DIDL-Lite.
     var formattedDuration: String? {
-        if let duration = usableDuration {
-            let hours = Int(duration) / 3600
-            let minutes = (Int(duration) % 3600) / 60
-            let seconds = Int(duration) % 60
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-        }
-        return nil
+        guard let duration = usableDuration else { return nil }
+        let hours = Int(duration) / 3600
+        let minutes = (Int(duration) % 3600) / 60
+        let seconds = Int(duration) % 60
+        return String(format: "%d:%02d:%02d", hours, minutes, seconds)
     }
 
     /// File extension derived from mimeType.

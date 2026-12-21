@@ -571,6 +571,34 @@ struct DLNATests {
         }
     }
 
+    // MARK: - URL joining
+
+    @Suite("DLNAServer URL joining")
+    struct URLJoiningTests {
+
+        @Test("Leading slash in a part gives the same address")
+        func leadingSlash() {
+            let server = DLNAServer()
+            let withSlash = server.url("/media", "id")
+            let withoutSlash = server.url("media", "id")
+            #expect(withSlash == withoutSlash)
+        }
+
+        @Test("Trailing slash in a part gives no double slash")
+        func trailingSlash() {
+            let server = DLNAServer()
+            #expect(server.url("media/", "film") == server.url("media", "film"))
+        }
+
+        @Test("Normal case joins with single slashes")
+        func normalCase() throws {
+            let server = DLNAServer()
+            let result = try #require(URL(string: server.url("media", "film", "film.mp4")))
+            #expect(Array(result.pathComponents.dropFirst()) == ["media", "film", "film.mp4"])
+            #expect(result.host() == URL(string: server.baseURL)?.host())
+        }
+    }
+
     // MARK: - Queue labels (#18 review: one reverse-DNS root, spelled once)
 
     @Suite("NetKit queue labels")
