@@ -168,8 +168,8 @@ struct DLNATests {
                 title: "Test Video",
                 creator: "Test Channel",
                 duration: 3661,
-                filePath: "/tmp/video.mp4",
-                thumbnailPath: "/tmp/thumb.jpg",
+                filePath: "/video.mp4",
+                thumbnailPath: "/thumb.jpg",
                 mimeType: "video/mp4",
                 fileSize: 1_000_000
             )
@@ -192,7 +192,7 @@ struct DLNATests {
             let item = DLNAMediaItem(
                 id: "minimal",
                 title: "Minimal",
-                filePath: "/tmp/vid.mp4"
+                filePath: "/vid.mp4"
             )
 
             let xml = ContentDirectory.didlLite(items: [item], baseURL: "http://localhost:8080")
@@ -208,7 +208,7 @@ struct DLNATests {
             let item = DLNAMediaItem(
                 id: "esc",
                 title: "Test <Video> & \"Stuff\"",
-                filePath: "/tmp/v.mp4"
+                filePath: "/v.mp4"
             )
 
             let xml = ContentDirectory.didlLite(items: [item], baseURL: "http://localhost")
@@ -227,7 +227,7 @@ struct DLNATests {
         @Test("Multiple items in DIDL-Lite")
         func multipleItems() {
             let items = (0..<3).map {
-                DLNAMediaItem(id: "item\($0)", title: "Video \($0)", filePath: "/tmp/\($0).mp4")
+                DLNAMediaItem(id: "item\($0)", title: "Video \($0)", filePath: "/\($0).mp4")
             }
 
             let xml = ContentDirectory.didlLite(items: items, baseURL: "http://localhost")
@@ -403,6 +403,66 @@ struct DLNATests {
             #expect(item.formattedDuration == nil)
         }
 
+        @Test("formattedDuration nil for infinite duration")
+        func infiniteDuration() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: .infinity, filePath: "/v.mp4")
+            #expect(item.formattedDuration == nil)
+        }
+
+        @Test("formattedDuration nil for NaN duration")
+        func nanDuration() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: .nan, filePath: "/v.mp4")
+            #expect(item.formattedDuration == nil)
+        }
+
+        @Test("formattedDuration nil for negative duration")
+        func negativeDuration() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: -1, filePath: "/v.mp4")
+            #expect(item.formattedDuration == nil)
+        }
+
+        @Test("usableDuration nil for infinite duration")
+        func usableDurationInfinite() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: .infinity, filePath: "/v.mp4")
+            #expect(item.usableDuration == nil)
+        }
+
+        @Test("usableDuration nil for NaN duration")
+        func usableDurationNaN() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: .nan, filePath: "/v.mp4")
+            #expect(item.usableDuration == nil)
+        }
+
+        @Test("usableDuration nil for negative duration")
+        func usableDurationNegative() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: -1, filePath: "/v.mp4")
+            #expect(item.usableDuration == nil)
+        }
+
+        @Test("usableDuration nil for huge finite duration")
+        func usableDurationHuge() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: 1e300, filePath: "/v.mp4")
+            #expect(item.usableDuration == nil)
+        }
+
+        @Test("usableDuration unchanged for zero duration")
+        func usableDurationZero() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: 0, filePath: "/v.mp4")
+            #expect(item.usableDuration == 0)
+        }
+
+        @Test("usableDuration unchanged for 7261")
+        func usableDuration7261() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: 7261, filePath: "/v.mp4")
+            #expect(item.usableDuration == 7261)
+        }
+
+        @Test("formattedDuration nil for huge finite duration")
+        func formattedDurationHuge() {
+            let item = DLNAMediaItem(id: "1", title: "T", duration: 1e300, filePath: "/v.mp4")
+            #expect(item.formattedDuration == nil)
+        }
+
         @Test("fileExtension derived from mimeType")
         func fileExtension() {
             #expect(DLNAMediaItem(id: "1", title: "T", filePath: "/v", mimeType: "video/mp4").fileExtension == "mp4")
@@ -508,6 +568,34 @@ struct DLNATests {
 
             let items = DLNABrowser.parseDidlLiteFromSOAP(envelope)
             #expect(items.isEmpty)
+        }
+    }
+
+    // MARK: - URL joining
+
+    @Suite("DLNAServer URL joining")
+    struct URLJoiningTests {
+
+        @Test("Leading slash in a part gives the same address")
+        func leadingSlash() {
+            let server = DLNAServer()
+            let withSlash = server.url("/media", "id")
+            let withoutSlash = server.url("media", "id")
+            #expect(withSlash == withoutSlash)
+        }
+
+        @Test("Trailing slash in a part gives no double slash")
+        func trailingSlash() {
+            let server = DLNAServer()
+            #expect(server.url("media/", "film") == server.url("media", "film"))
+        }
+
+        @Test("Normal case joins with single slashes")
+        func normalCase() throws {
+            let server = DLNAServer()
+            let result = try #require(URL(string: server.url("media", "film", "film.mp4")))
+            #expect(Array(result.pathComponents.dropFirst()) == ["media", "film", "film.mp4"])
+            #expect(result.host() == URL(string: server.baseURL)?.host())
         }
     }
 

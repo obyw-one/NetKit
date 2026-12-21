@@ -39,7 +39,7 @@ public struct URLSessionS3Transport: S3Transport {
     self.load = load
   }
 
-  public func send(_ request: S3Request) async throws -> S3Response {
+  @concurrent public func send(_ request: S3Request) async throws -> S3Response {
     let (data, response) = try await load(Self.urlRequest(for: request))
     return try Self.response(data: data, response: response, operation: request.method)
   }

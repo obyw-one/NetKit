@@ -3,6 +3,32 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## 3.4.0 (2026-12-21): typed query items, a DLNA crash fix, and Swift 6.2
+
+Minor. The public surface only grows; nothing was removed and no existing conformer changes.
+
+### Added: `TypedEndPoint` query items (#40)
+
+`TypedEndPoint` now takes `queryItems: [URLQueryItem]` with an empty default, and
+`createRequest(typedEndPoint:)` puts them on the URL in the order given, percent-encoded.
+An endpoint with a query no longer needs the untyped `EndPoint`. Conformers that declare
+none are unchanged.
+
+### Fixed: a DLNA live-stream crash (#42)
+
+Sharing a live stream over DLNA crashed the app, because a live stream's duration is
+infinite or not a number. A new internal `usableDuration` is nil when the duration is
+missing, infinite, not a number, negative or over 1000 hours, and both the DIDL text sent
+to the TV and the JSON at `/media/{id}/metadata.json` use it. `DLNAServer` now writes that
+JSON with CoreKit's `JSONCodec`, injected with a default.
+
+### Changed: Swift 6.2 (#32)
+
+NetKit moves to Swift 6.2 (spec 4179a346 W3): `swift-tools-version: 6.2`, Swift 6 language
+mode, `NonisolatedNonsendingByDefault` and `InferIsolatedConformances` on all targets, and
+`@concurrent` on the async entry points that must leave the caller's actor. A consumer now
+needs a Swift 6.2 toolchain, like CoreKit 0.21.0.
+
 ## 3.3.0 (2026-12-11): typed request bodies, an injected transport, and the Linux Bonjour fix
 
 Minor. The public surface grows; nothing was removed and no existing `EndPoint` conformer changes.

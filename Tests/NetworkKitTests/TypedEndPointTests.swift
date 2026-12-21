@@ -32,6 +32,15 @@ struct TypedEndPointTests {
         let requestBody: NoRequestBody? = nil
     }
 
+    private struct SearchEndPoint: TypedEndPoint {
+        let host = "api.example.com"
+        let path = "/search"
+        let method = RequestMethod.GET
+        let header: [String: String]? = nil
+        let requestBody: NoRequestBody? = nil
+        let queryItems: [URLQueryItem]
+    }
+
     private struct Refusal: Error {}
 
     private struct Unencodable: Encodable, Sendable {
@@ -81,5 +90,18 @@ struct TypedEndPointTests {
             guard case NetworkError.bodyEncodingFailed = error else { return false }
             return true
         }
+    }
+
+    @Test("query items are sent in the order given, percent-encoded")
+    func queryItemsKeepOrderAndEncoding() throws {
+        let items = [URLQueryItem(name: "q", value: "a b&c"), URLQueryItem(name: "page", value: "2")]
+        let request = try network.createRequest(typedEndPoint: SearchEndPoint(queryItems: items))
+        #expect(request.url?.absoluteString == "https://api.example.com/search?q=a%20b%26c&page=2")
+    }
+
+    @Test("an endpoint that declares no query items sends no query")
+    func noQueryItemsSendsNoQuery() throws {
+        let request = try network.createRequest(typedEndPoint: ListEndPoint())
+        #expect(request.url?.query == nil)
     }
 }

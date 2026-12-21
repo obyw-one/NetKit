@@ -39,9 +39,18 @@ public struct DLNAMediaItem: Sendable, Identifiable, Equatable, Hashable {
 }
 
 extension DLNAMediaItem {
+    /// The duration if it is safe to use (finite, non-negative, and within 1000 hours).
+    internal var usableDuration: TimeInterval? {
+        guard let duration else { return nil }
+        if !duration.isFinite || duration < 0 || duration > 3_600_000 {
+            return nil
+        }
+        return duration
+    }
+
     /// Format duration as HH:MM:SS for DIDL-Lite.
     var formattedDuration: String? {
-        guard let duration else { return nil }
+        guard let duration = usableDuration else { return nil }
         let hours = Int(duration) / 3600
         let minutes = (Int(duration) % 3600) / 60
         let seconds = Int(duration) % 60

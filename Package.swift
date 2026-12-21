@@ -1,6 +1,21 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 
 import PackageDescription
+
+/// Swift 6.2's approachable concurrency on every target.
+///
+/// - `NonisolatedNonsendingByDefault`: a plain `nonisolated async` function runs on the caller's actor instead
+///   of hopping to the global pool, so anything that must leave the caller's actor (network, decoding, parsing)
+///   is marked `@concurrent`.
+/// - `InferIsolatedConformances`: a conformance declared by an isolated type is inferred isolated to that actor.
+///
+/// Swift 6 language mode is declared rather than inferred from the tools version. `platforms:` is untouched: a
+/// tools version is a compiler requirement, a deployment floor is an OS reachability decision.
+let approachableConcurrency: [SwiftSetting] = [
+    .swiftLanguageMode(.v6),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+]
 
 let package = Package(
     name: "NetKit",
@@ -48,18 +63,20 @@ let package = Package(
         // is where `S3Transport` itself appeared. Canonical org is obyw-one;
         // `FJ-Studios/CoreKit` only resolved through GitHub's transfer redirect.
         // ConfigEndpoint and its conformance suite (used by PocketConfigEndpoint) shipped in 0.14.0.
-        .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.18.0"),
+        .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.21.0"),
     ],
     targets: [
         .target(
             name: "NetKit",
             dependencies: ["CoreKit"],
-            path: "Sources/NetworkKit"
+            path: "Sources/NetworkKit",
+            swiftSettings: approachableConcurrency
         ),
         .target(
             name: "NetKitApple",
             dependencies: ["NetKit"],
-            path: "Sources/NetKitApple"
+            path: "Sources/NetKitApple",
+            swiftSettings: approachableConcurrency
         ),
         .testTarget(
             name: "NetKitTests",
@@ -68,7 +85,8 @@ let package = Package(
                 "NetKitApple",
                 .product(name: "CoreKitTestSupport", package: "CoreKit"),
             ],
-            path: "Tests/NetworkKitTests"
+            path: "Tests/NetworkKitTests",
+            swiftSettings: approachableConcurrency
         ),
     ]
 )

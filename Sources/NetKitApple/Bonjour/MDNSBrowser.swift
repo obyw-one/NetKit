@@ -89,7 +89,7 @@ public final class MDNSBrowser: Sendable {
     /// - Throws: Propagates task cancellation; discovery errors are silently
     ///   swallowed per-service (a resolution failure never aborts the whole
     ///   scan).
-    public func discover(timeout: TimeInterval = 10.0) async throws -> [BonjourResolvedService] {
+    @concurrent public func discover(timeout: TimeInterval = 10.0) async throws -> [BonjourResolvedService] {
         let delegate = BrowserDelegateAdapter(browser: self)
         networkBrowser.browsingDelegate = delegate
         state.withLock { $0 = BrowserState() }

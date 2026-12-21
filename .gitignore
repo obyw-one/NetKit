@@ -32,3 +32,8 @@ build/
 
 # xcodebuild derived data from the macOS gate (.woodpecker/macos-gate.yml --derivedDataPath)
 .derived/
+
+# fleet test scratch and run output — generated, never committed (aligned with CoreKit)
+.tests/
+reports/
+graphify-out/
