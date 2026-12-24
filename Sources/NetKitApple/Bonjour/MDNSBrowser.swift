@@ -1,6 +1,6 @@
 #if canImport(Darwin)
+import CoreKit
 import Foundation
-import os
 
 // MARK: - MDNSBrowser
 
@@ -136,7 +136,7 @@ public final class MDNSBrowser: Sendable {
     private let searchDomain: String
     private let networkBrowser: any BonjourNetworkBrowsing
     private let serviceResolver: any BonjourServiceResolving
-    private let state = OSAllocatedUnfairLock(initialState: BrowserState())
+    private let state = LockedState(BrowserState())
 
     fileprivate func handleServiceFound(_ service: BonjourServiceDescriptor) {
         state.withLock { $0.pendingServices.append(service) }
@@ -176,7 +176,13 @@ private struct BrowserState: Sendable {
 
 /// Bridges ``BonjourNetworkBrowsingDelegate`` callbacks to ``MDNSBrowser``
 /// internal methods.
-private final class BrowserDelegateAdapter: BonjourNetworkBrowsingDelegate, @unchecked Sendable {
+///
+/// Checked `Sendable`, with no attribute to opt out of the check: the one stored
+/// property is a `let` of a `Sendable` type, so there was never any mutable
+/// state here for a reader to have to trust. Spec 610d808a calls this remedy
+/// class P — the attribute bought nothing and is deleted rather than replaced
+/// by a lock.
+private final class BrowserDelegateAdapter: BonjourNetworkBrowsingDelegate {
 
     private let browser: MDNSBrowser
 

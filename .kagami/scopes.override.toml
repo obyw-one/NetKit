@@ -11,14 +11,24 @@
 # Arrays stay on ONE line each: kagami's TOML reader rejects multi-line arrays.
 
 [[scopes]]
+# `UncheckedSendableRatchetTests` (spec 610d808a W2) is registered HERE, in the
+# broad scope, rather than as a scope of its own. BR-LS-09, written after W1 shipped
+# six green narrow scopes that between them hid a red: a wave touching a Sources
+# target must run the package's BROAD scope, and a ratchet that scans both Sources
+# and Tests has the whole package in its blast radius. A ratchet nobody's declared
+# gate runs is the orphan shape this file's header already warns about.
+#
+# expected_test_min rose 131 -> 138 to ADMIT those 7 tests. Raising a floor to let
+# new tests in is the procedure; lowering one to let a change through is the
+# violation ([[ratchet-baselines-are-contracts-never-raise-one-to-fit-your-change]]).
 name = "NetKitTests"
 language = "swift"
 package_path = "."
 test_target_name = "NetKitTests"
 module_patterns = ["NetKitTests"]
-type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests"]
-test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift"]
-expected_test_min = 131
+type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests", "UncheckedSendableRatchetTests"]
+test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift", "**/NetworkKitTests/UncheckedSendableRatchetTests.swift"]
+expected_test_min = 138
 timeout_seconds = 600
 description = "NetKit — the umami wire contract (config validation, endpoint body, UmamiAnswer acceptance) plus DLNA/SSDP and the NetworkService seam."
 

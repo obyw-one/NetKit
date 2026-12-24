@@ -1,4 +1,5 @@
 #if canImport(Darwin)
+import CoreKit
 import Foundation
 
 // MARK: - SystemBonjourBrowser
@@ -11,11 +12,32 @@ import Foundation
 ///
 /// This class conforms to ``BonjourNetworkBrowsing`` and is the default
 /// dependency injected by ``MDNSBrowser``.
+///
+/// ## Why `@unchecked Sendable` stays here
+///
+/// Spec 610d808a BR-LS-06 admits exactly three reasons, and this type has two of
+/// them: `NetServiceBrowserDelegate` is a Foundation protocol that requires
+/// `NSObject` inheritance, and `NSObject` is not `Sendable`; and the stored
+/// `NetServiceBrowser` is a non-`Sendable` Apple object held for this object's
+/// lifetime. No lock can retire either, so the conformance is a NAMED ALLOWANCE
+/// in `UncheckedSendableRatchetTests`, not an oversight.
+///
+/// **The allowance does not cover the state.** `browsingDelegate` was a bare
+/// `weak var` written by the caller and read from the RunLoop the delegate
+/// callbacks arrive on — the attribute silenced the compiler about a mutation
+/// that really did cross domains. It is now one ``LockedState`` and the public
+/// surface is unchanged, because an irreducible conformance must not be read as
+/// permission to leave the state unguarded.
 public final class SystemBonjourBrowser: NSObject, BonjourNetworkBrowsing, NetServiceBrowserDelegate, @unchecked Sendable {
 
     // MARK: - BonjourNetworkBrowsing
 
-    public weak var browsingDelegate: (any BonjourNetworkBrowsingDelegate)?
+    /// Still `weak`, and deliberately: ``MDNSBrowser`` owns its browser, which
+    /// owns this adapter, so a strong delegate would close the cycle.
+    public var browsingDelegate: (any BonjourNetworkBrowsingDelegate)? {
+        get { delegateBox.withLock { $0.delegate } }
+        set { delegateBox.withLock { $0.delegate = newValue } }
+    }
 
     public func searchForServices(ofType type: String, inDomain domain: String) {
         browser.searchForServices(ofType: type, inDomain: domain)
@@ -36,6 +58,15 @@ public final class SystemBonjourBrowser: NSObject, BonjourNetworkBrowsing, NetSe
     }
 
     // MARK: - Private
+
+    /// A weak reference is not made atomic by being weak: the race was on the
+    /// property, so the property is what the lock covers. The box is a value,
+    /// which is what lets ``LockedState`` take a `Sendable` state parameter.
+    private struct DelegateBox: Sendable {
+        weak var delegate: (any BonjourNetworkBrowsingDelegate)?
+    }
+
+    private let delegateBox = LockedState(DelegateBox())
 
     private let browser = NetServiceBrowser()
 
