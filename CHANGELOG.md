@@ -3,7 +3,7 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased: one lock primitive for the fleet, and a shrink-only ratchet
+## 3.5.0 (2026-12-24): one lock primitive for the fleet, and a shrink-only ratchet
 
 Minor. Nothing was removed from the public surface; one internal type was, and it
 moved to CoreKit rather than disappearing.
