@@ -5,6 +5,7 @@
 //  Created for testing convenience.
 //
 
+import CoreKit
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -20,9 +21,13 @@ import FoundationNetworking
 /// ```
 ///
 /// `Sendable` without `@unchecked`: the configuration and the captured
-/// requests live in one value behind a ``LockedState``, and every public
+/// requests live in one value behind CoreKit's ``LockedState``, and every public
 /// property is a computed accessor over it. The synchronous API tests already
 /// use (`mock.resultData = …`, `mock.capturedRequests`) is unchanged.
+///
+/// The box used to be NetKit's own `Sources/NetworkKit/Platform/LockedState.swift`.
+/// Spec 610d808a W2 deleted that copy: the type is declared once, in CoreKit,
+/// and every package consumes that one (BR-LS-01 / BR-LS-02).
 public final class MockNetworkService: NetworkProtocol, Sendable {
 
     private struct State: Sendable {
@@ -97,6 +102,7 @@ public final class MockNetworkService: NetworkProtocol, Sendable {
             throw NetworkError.invalidData
         }
         do {
+            // swiftlint:disable:next json_primitive_outside_the_codec
             return try JSONDecoder().decode(T.self, from: data)
         } catch let error as DecodingError {
             throw NetworkError.jsonParsingFailed(error)

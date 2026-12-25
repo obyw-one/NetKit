@@ -3,6 +3,70 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## 3.5.0 (2026-12-24): one lock primitive for the fleet, and a shrink-only ratchet
+
+Minor. Nothing was removed from the public surface; one internal type was, and it
+moved to CoreKit rather than disappearing.
+
+Spec 610d808a W2 (`one-lock-primitive-locked-state-in-corekit`). W1 moved
+NetKit's own `LockedState` into CoreKit and released it as **0.19.0**; this
+release is NetKit consuming that copy and deleting its own, so the fleet never
+carries two declarations of the same lock box (BR-LS-02).
+
+### Removed: `Sources/NetworkKit/Platform/LockedState.swift`
+
+`internal`, so no consumer could reference it — this is not a source break.
+It was the fleet's best lock box and it was in the one package most of the
+fleet does not depend on. CoreKit's copy is the same design, `public`, and
+`rethrows`.
+
+With it goes the last file under `Sources/NetworkKit/Platform/`. That subtree
+remains the one place in the portable target where a platform condition may
+appear (spec c8fa126c BR-L-03) and `NetKitPortabilityRatchetTests` still
+excludes it by path, so a future platform primitive has a home.
+
+### Changed: CoreKit floor is 0.19.0
+
+Raised from `0.18.0`. 0.19.0 is the release that carries `LockedState`.
+
+### Changed: `MDNSBrowser` no longer reaches for the platform lock directly
+
+It held `OSAllocatedUnfairLock` itself, which is what made `import os` necessary
+in that file. It now takes CoreKit's `LockedState` — the same lock underneath on
+Apple platforms, `Synchronization.Mutex` off them — and the import is gone.
+
+### Fixed: `SystemBonjourResolver` could resume one continuation twice
+
+`ResolveHandler` implemented "the continuation is consumed exactly once" as a
+`guard let` followed by an assignment to `nil`: check-then-act on an
+unsynchronised `var`, while `NetService` may report success and failure from its
+own RunLoop. Both callbacks could pass the guard and resume the same
+continuation, which traps. Read-and-clear now happens in one critical section.
+
+This was found by removing an `@unchecked Sendable`, not by a crash report —
+which is the argument for the ratchet below.
+
+### Added: a shrink-only `@unchecked Sendable` ratchet (BR-LS-05 / BR-LS-06)
+
+`UncheckedSendableRatchetTests`, registered in the **`NetKitTests`** scope so the
+package's declared gate runs it. NetKit went from **6 real conformances to 3**:
+
+| remedy | type | what changed |
+|---|---|---|
+| no lock needed | `BrowserDelegateAdapter` | one `let` of a `Sendable` type — the attribute guarded nothing |
+| no lock needed | `SendEndPoint` (tests) | stored `[String: Any]?` became computed `nil`, the shape `MockEndPoint` already had |
+| lock | `MockBonjourBrowser` (tests) | counters behind one `LockedState`; they really were written on one task and read on another |
+
+The 3 that remain are `SystemBonjourBrowser`, `ResolveHandler` and
+`PublishDelegate` — all `NSObject` + a Foundation delegate protocol, which is one
+of the three reasons the spec admits. They are **named allowances by path**, each
+with its reason and a retirement route, not a bare count. Two of them had
+unguarded mutable state behind the attribute; that state is now locked, because
+an irreducible conformance is not permission to leave the state unguarded.
+
+The ratchet checks itself: `T-US-06` runs both of its rules over its own source
+and requires zero hits. W1's first version matched its own text and shipped 4/5.
+
 ## 3.4.0 (2026-12-21): typed query items, a DLNA crash fix, and Swift 6.2
 
 Minor. The public surface only grows; nothing was removed and no existing conformer changes.

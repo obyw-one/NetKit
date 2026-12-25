@@ -1,4 +1,5 @@
 #if canImport(Darwin)
+import CoreKit
 import Foundation
 
 // MARK: - SystemBonjourResolver
@@ -54,19 +55,43 @@ public final class SystemBonjourResolver: BonjourServiceResolving {
 /// The continuation is consumed exactly once — either on success
 /// (``netServiceDidResolveAddress(_:)``) or on failure
 /// (``netService(_:didNotResolve:)``).
+///
+/// ## Why `@unchecked Sendable` stays, and what it no longer excuses
+///
+/// `NetServiceDelegate` requires `NSObject` inheritance and `NSObject` is not
+/// `Sendable`, which is one of the three reasons spec 610d808a BR-LS-06 admits;
+/// the conformance is therefore a NAMED ALLOWANCE in
+/// `UncheckedSendableRatchetTests`.
+///
+/// What the attribute used to hide is a real defect, fixed here. "Consumed
+/// exactly once" was implemented as a bare `guard let continuation` followed by
+/// `self.continuation = nil` — check-then-act on an unsynchronised `var`, while
+/// `NetService` may report resolution and failure from its own RunLoop. Two
+/// callbacks could both pass the guard and resume the same continuation twice,
+/// which traps. ``takeContinuation()`` now reads and clears under one lock, so
+/// the second caller provably gets `nil`.
 private final class ResolveHandler: NSObject, NetServiceDelegate, @unchecked Sendable {
 
     private let name: String
-    private var continuation: CheckedContinuation<BonjourResolvedService, any Error>?
+    private let continuation: LockedState<CheckedContinuation<BonjourResolvedService, any Error>?>
 
     init(name: String, continuation: CheckedContinuation<BonjourResolvedService, any Error>) {
         self.name = name
-        self.continuation = continuation
+        self.continuation = LockedState(continuation)
+    }
+
+    /// Read and clear in one critical section. Returns the continuation to the
+    /// first caller and `nil` to every caller after it.
+    private func takeContinuation() -> CheckedContinuation<BonjourResolvedService, any Error>? {
+        continuation.withLock { state in
+            let taken = state
+            state = nil
+            return taken
+        }
     }
 
     func netServiceDidResolveAddress(_ sender: NetService) {
-        guard let continuation else { return }
-        self.continuation = nil
+        guard let continuation = takeContinuation() else { return }
 
         let hostName = sender.hostName ?? "unknown"
         let port = sender.port
@@ -86,8 +111,7 @@ private final class ResolveHandler: NSObject, NetServiceDelegate, @unchecked Sen
     }
 
     func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
-        guard let continuation else { return }
-        self.continuation = nil
+        guard let continuation = takeContinuation() else { return }
         continuation.resume(throwing: BonjourDiscoveryError.resolutionTimeout)
     }
 }
