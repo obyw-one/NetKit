@@ -3,6 +3,61 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## 3.6.0 (2026-12-30): the network layer signs what it sends
+
+Minor. Nothing was removed and no existing case, type or signature changed, so
+an exhaustive `switch` over `NetworkError` still compiles.
+
+### Added: one request-decoration seam
+
+`NetworkProtocol` now applies a decoration step when it turns an endpoint into
+a `URLRequest`. A `RequestDecorating` receives the final method, path, query and
+body as an `OutgoingRequest` and returns headers to add.
+
+```swift
+public protocol RequestDecorating: Sendable {
+    func headers(for request: OutgoingRequest) throws(NetworkError) -> [String: String]
+}
+```
+
+This exists to delete a shape rather than to add a capability. A caller that
+needed a signed request previously built the credential beside the call, which
+could be forgotten at the next call site, computed over a path the network layer
+then prefixed with `apiPath`, or computed over a body that was re-encoded
+afterwards. The bytes offered to a decorator are the bytes that go on the wire.
+
+The default resolves from the CoreKit container, so a deployment registers one
+decorator and every endpoint is covered without touching a call site. **With
+nothing registered, requests are byte-identical to 3.5.0.**
+
+Applied by *both* request builders. `EndPoint` and `TypedEndPoint` assemble
+requests in separate methods, and they now share one internal helper rather than
+a copy each. A seam on only the untyped path would have left `TypedNetworkClient`
+sending undecorated — for a signature, unsigned — requests.
+
+A decorator that throws stops the request. The refusal is
+`NetworkError.unknown` carrying a typed `RequestDecorationFailure`, deliberately
+not a new enum case: a new case would break every exhaustive `switch` in the
+fleet and force a major for one error.
+
+`OutgoingRequest` carries `query` separately from `path`. Nothing consumes it
+yet; a signature over the path alone does not bind the query, and the value is
+there so that can be closed without changing the protocol again.
+
+### Changed: the JSON body crash guard
+
+`jsonBody` validated its dictionary with `JSONSerialization.isValidJSONObject`.
+It now uses a closed-set Swift check. Behaviour is unchanged — the same bodies
+are accepted and the same ones throw `bodyEncodingFailed` — and nested objects
+are matched with an explicit string-key test, which is stricter than the
+validator it replaces.
+
+### Also
+
+`RequestDecorationTests` is registered in the broad `NetKitTests` scope as well
+as its own, floor 138 → 156. #48 declared only the narrow scope; the seam touches
+three files under `Sources/`, so the broad scope has them in its blast radius.
+
 ## 3.5.0 (2026-12-24): one lock primitive for the fleet, and a shrink-only ratchet
 
 Minor. Nothing was removed from the public surface; one internal type was, and it
