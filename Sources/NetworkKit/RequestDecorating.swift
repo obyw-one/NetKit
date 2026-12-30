@@ -24,11 +24,22 @@ public struct OutgoingRequest: Sendable, Equatable {
     /// The exact bytes of the body, or `nil` for a request without one.
     public let body: Data?
 
-    public init(method: String, path: String, query: String? = nil, body: Data? = nil) {
+    /// Host the request is addressed to, lowercased, or `nil` when the URL carries none.
+    ///
+    /// Present so a decorator can refuse to act off its own origin. A credential is scoped to the
+    /// party it authenticates to; without the host a decorator cannot tell the home node from a
+    /// third-party analytics or auth endpoint, and a global decorator would hand that party a
+    /// device signature it has no business holding.
+    public let host: String?
+
+    public init(
+        method: String, path: String, query: String? = nil, body: Data? = nil, host: String? = nil
+    ) {
         self.method = method.uppercased()
         self.path = path
         self.query = query
         self.body = body
+        self.host = host?.lowercased()
     }
 }
 
@@ -77,6 +88,70 @@ public struct NoRequestDecoration: RequestDecorating {
     public func headers(for request: OutgoingRequest) throws(NetworkError) -> [String: String] { [:] }
 }
 
+/// Applies several decorators in declared order.
+///
+/// The container holds one instance per type, so registering a second decorator REPLACES the
+/// first rather than adding to it — a deployment that registered a device signer silently lost
+/// whatever else was decorating its requests. Composition is therefore explicit: the composition
+/// root builds the chain in the order it wants and registers that.
+///
+/// Two decorators setting the same header field is a configuration error, not a precedence
+/// question. The chain refuses rather than picking a winner: whichever rule it picked would be
+/// wrong half the time, and the losing decorator would appear to work. The comparison is
+/// case-insensitive, as HTTP field names are — two decorators disagreeing only in case is the
+/// same collision wearing a disguise.
+public struct RequestDecorationChain: RequestDecorating {
+    public let decorators: [any RequestDecorating]
+
+    public init(_ decorators: [any RequestDecorating]) {
+        self.decorators = decorators
+    }
+
+    public func headers(for request: OutgoingRequest) throws(NetworkError) -> [String: String] {
+        var merged: [String: String] = [:]
+        for decorator in decorators {
+            let added = try decorator.headers(for: request)
+            for (field, value) in added {
+                let existing = merged.first { $0.key.lowercased() == field.lowercased() }
+                if let existing {
+                    throw NetworkError.unknown(
+                        RequestDecorationFailure(
+                            reason: """
+                                two decorators set the header '\(field)': \
+                                '\(existing.value)' then '\(value)'
+                                """))
+                }
+                merged[field] = value
+            }
+        }
+        return merged
+    }
+}
+
+/// Restricts a decorator to the hosts it is a credential for.
+///
+/// A decorator resolved from the container applies to EVERY request the app makes, including the
+/// ones that go to other people's servers. Wrapping is how a credential stays where it belongs:
+/// off its hosts this adds nothing, so the third party never sees the header at all rather than
+/// receiving one it is expected to ignore.
+///
+/// A request with NO host adds nothing either. That fails closed: an unparsed URL is the case
+/// where the decorator cannot prove it is talking to its own server.
+public struct HostScopedDecoration: RequestDecorating {
+    public let hosts: Set<String>
+    public let wrapped: any RequestDecorating
+
+    public init(hosts: Set<String>, wrapping wrapped: any RequestDecorating) {
+        self.hosts = Set(hosts.map { $0.lowercased() })
+        self.wrapped = wrapped
+    }
+
+    public func headers(for request: OutgoingRequest) throws(NetworkError) -> [String: String] {
+        guard let host = request.host, hosts.contains(host) else { return [:] }
+        return try wrapped.headers(for: request)
+    }
+}
+
 extension NetworkProtocol {
     /// Applies the decorator to a request both builders have finished assembling.
     ///
@@ -89,7 +164,8 @@ extension NetworkProtocol {
             method: request.httpMethod ?? RequestMethod.GET.rawValue,
             path: path,
             query: query,
-            body: request.httpBody)
+            body: request.httpBody,
+            host: request.url?.host)
         let added = try decorator.headers(for: outgoing)
         var decorated = request
         for (field, value) in added {
