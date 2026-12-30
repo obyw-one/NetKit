@@ -106,3 +106,15 @@ test_file_patterns = ["**/NetworkKitTests/LanguageMode/**.swift"]
 expected_test_min = 6
 timeout_seconds = 300
 description = "Swift 6.2 language mode: the manifest ratchet. It owns one directory so no test file is run by two scopes. Run: kagami test --scope NetKit --strict"
+
+[[scopes]]
+name = "NetKitRequestDecoration"
+language = "swift"
+package_path = "."
+test_target_name = "NetKitTests"
+module_patterns = ["NetKitTests"]
+type_patterns = ["RequestDecorationTests"]
+test_file_patterns = ["**/NetworkKitTests/RequestDecorationTests.swift"]
+expected_test_min = 18
+timeout_seconds = 600
+description = "The request-decoration seam: NetworkProtocol decorates both the EndPoint and the TypedEndPoint request it builds. Run: kagami test --scope NetKitRequestDecoration --strict"
