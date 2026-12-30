@@ -11,6 +11,12 @@
 # Arrays stay on ONE line each: kagami's TOML reader rejects multi-line arrays.
 
 [[scopes]]
+# `RequestDecorationTests` (PR #48) is registered here as well as in its own
+# `NetKitRequestDecoration` scope. #48 declared only the narrow scope, which is the
+# exact shape BR-LS-09 was written against and the note below already records: the
+# seam touches three Sources files, so the package's BROAD scope has it in its blast
+# radius and must run it. 138 -> 156 ADMITS those 18 tests.
+#
 # `UncheckedSendableRatchetTests` (spec 610d808a W2) is registered HERE, in the
 # broad scope, rather than as a scope of its own. BR-LS-09, written after W1 shipped
 # six green narrow scopes that between them hid a red: a wave touching a Sources
@@ -26,9 +32,9 @@ language = "swift"
 package_path = "."
 test_target_name = "NetKitTests"
 module_patterns = ["NetKitTests"]
-type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests", "UncheckedSendableRatchetTests"]
-test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift", "**/NetworkKitTests/UncheckedSendableRatchetTests.swift"]
-expected_test_min = 138
+type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests", "UncheckedSendableRatchetTests", "RequestDecorationTests"]
+test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift", "**/NetworkKitTests/UncheckedSendableRatchetTests.swift", "**/NetworkKitTests/RequestDecorationTests.swift"]
+expected_test_min = 156
 timeout_seconds = 600
 description = "NetKit — the umami wire contract (config validation, endpoint body, UmamiAnswer acceptance) plus DLNA/SSDP and the NetworkService seam."
 
@@ -106,3 +112,15 @@ test_file_patterns = ["**/NetworkKitTests/LanguageMode/**.swift"]
 expected_test_min = 6
 timeout_seconds = 300
 description = "Swift 6.2 language mode: the manifest ratchet. It owns one directory so no test file is run by two scopes. Run: kagami test --scope NetKit --strict"
+
+[[scopes]]
+name = "NetKitRequestDecoration"
+language = "swift"
+package_path = "."
+test_target_name = "NetKitTests"
+module_patterns = ["NetKitTests"]
+type_patterns = ["RequestDecorationTests"]
+test_file_patterns = ["**/NetworkKitTests/RequestDecorationTests.swift"]
+expected_test_min = 18
+timeout_seconds = 600
+description = "The request-decoration seam: NetworkProtocol decorates both the EndPoint and the TypedEndPoint request it builds. Run: kagami test --scope NetKitRequestDecoration --strict"

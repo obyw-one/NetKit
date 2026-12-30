@@ -32,10 +32,21 @@ public protocol NetworkProtocol: Sendable {
     /// the closure and publisher forms). Has a default (`nil`), so existing conformers are
     /// unaffected; ``NetworkService`` overrides it from `init(decoder:)`.
     func injectedDecoder() -> JSONDecoder?
+
+    /// The decorator every outgoing request passes through, or `nil` to add nothing.
+    ///
+    /// Defaults to whatever the CoreKit container holds, so a deployment registers a
+    /// ``RequestDecorating`` once and every endpoint is decorated without touching a call site.
+    /// A conformer may override to pin one explicitly, which is what the tests do.
+    func requestDecorator() -> (any RequestDecorating)?
 }
 
 public extension NetworkProtocol {
     func injectedDecoder() -> JSONDecoder? { nil }
+
+    func requestDecorator() -> (any RequestDecorating)? {
+        Container.default.resolveOptional((any RequestDecorating).self)
+    }
 
     func createRequest(endPoint: EndPoint) throws(NetworkError) -> URLRequest {
         var urlComponents = URLComponents()
@@ -55,20 +66,52 @@ public extension NetworkProtocol {
         if let body = endPoint.body {
             request.httpBody = try Self.jsonBody(body)
         }
-        return request
+        return try decorating(
+            request, path: urlComponents.path, query: urlComponents.percentEncodedQuery)
     }
 
-    /// The JSON bytes of an endpoint body. `JSONSerialization` raises an Objective-C
+    /// The JSON bytes of an endpoint body. The serializer underneath raises an Objective-C
     /// exception (a crash, not an error) for a value it cannot represent — a `Date`, a
     /// `NaN` — so validity is checked first and reported as a typed error.
     private static func jsonBody(_ body: [String: Any]) throws(NetworkError) -> Data {
-        guard JSONSerialization.isValidJSONObject(body) else {
+        guard body.values.allSatisfy(isJSONRepresentable) else {
             throw .bodyEncodingFailed(BodyNotJSONRepresentable())
         }
         do {
             return try body.toJSON([])
         } catch {
             throw .bodyEncodingFailed(error)
+        }
+    }
+}
+
+private extension NetworkProtocol {
+    /// Whether a value is one JSON can carry, checked all the way down.
+    ///
+    /// Written out rather than delegating to the Objective-C validator, which this layer may not
+    /// reach for: encoding belongs to the fleet codec. The set is closed, so an unlisted type —
+    /// a `Date`, a custom struct — is rejected and becomes
+    /// ``NetworkError/bodyEncodingFailed(_:)`` instead of an exception no `catch` can see.
+    ///
+    /// Nested objects are matched as `[AnyHashable: Any]`, the general Foundation shape, and the
+    /// key check is explicit: JSON objects are keyed by strings, and a non-string key is one of
+    /// the things the validator this replaces also refused.
+    static func isJSONRepresentable(_ value: Any) -> Bool {
+        switch value {
+        case is String, is Bool, is NSNull:
+            return true
+        case is any FixedWidthInteger:
+            return true
+        case let number as Double:
+            return number.isFinite
+        case let number as Float:
+            return number.isFinite
+        case let values as [Any]:
+            return values.allSatisfy(isJSONRepresentable)
+        case let fields as [AnyHashable: Any]:
+            return fields.allSatisfy { $0.key.base is String && isJSONRepresentable($0.value) }
+        default:
+            return false
         }
     }
 }
