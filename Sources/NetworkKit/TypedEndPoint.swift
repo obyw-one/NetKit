@@ -50,6 +50,7 @@ public extension NetworkProtocol {
                 throw .bodyEncodingFailed(error)
             }
         }
-        return request
+        return try decorating(
+            request, path: urlComponents.path, query: urlComponents.percentEncodedQuery)
     }
 }
