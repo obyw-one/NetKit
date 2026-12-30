@@ -1,8 +1,3 @@
-//
-//  RequestDecorationTests.swift
-//  NetworkKitTests
-//
-
 import CoreKit
 import Foundation
 import Testing
@@ -13,8 +8,6 @@ import FoundationNetworking
 
 // MARK: - Fixtures
 
-/// Reports what it was offered by putting it back in the headers, so a test can assert on the
-/// request itself. No shared mutable state, so the decorator stays a plain `Sendable` value.
 private struct EchoDecorator: RequestDecorating {
     func headers(for request: OutgoingRequest) throws(NetworkError) -> [String: String] {
         var echoed = ["X-Seen-Method": request.method, "X-Seen-Path": request.path]
@@ -38,8 +31,6 @@ private struct FailingDecorator: RequestDecorating {
     }
 }
 
-/// Adds a header only for one path, so registering it in the shared container cannot change a
-/// request built by a test running at the same time.
 private struct SentinelDecorator: RequestDecorating {
     let sentinelPath: String
 
@@ -48,7 +39,6 @@ private struct SentinelDecorator: RequestDecorating {
     }
 }
 
-/// A conformer whose decorator is pinned, so a test never has to write to the shared container.
 private struct PinnedService: NetworkProtocol {
     let decorator: (any RequestDecorating)?
 
@@ -208,10 +198,6 @@ struct RequestDecorationTests {
     }
 
     // MARK: TypedEndPoint path
-    //
-    // Typed endpoints are built by a second, separate method. A seam applied to only one of the
-    // two would leave TypedNetworkClient sending undecorated — for a signature, unsigned —
-    // requests, and nothing in the untyped tests above would notice.
 
     @Test("A typed endpoint request is decorated too")
     func typedRequestIsDecorated() throws {
