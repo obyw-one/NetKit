@@ -3,6 +3,22 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **`CanonicalRequest`: the byte sequence a request signature covers.** `RequestEnvelope`,
+  `CanonicalRequest.bytes(...)` and `CanonicalRequest.sha256Hex(...)`. The client that signs and
+  the server that verifies must agree byte for byte, and a second implementation on either side
+  is a second chance to disagree — the failure then presents as an authentication bug rather than
+  as the drift it is. The format carries no key and performs no cryptography, so it ships without
+  a cryptography dependency. A test pins the exact bytes of a known envelope.
+- **`SigningDecorator`: a `RequestDecorating` that signs with a caller-supplied function.** The
+  network layer owns the bytes and never the key: the closure receives the canonical bytes and
+  returns the header value, so the algorithm and the key's custody stay in the package that owns
+  the identity. A signing function that throws fails the request closed rather than sending it
+  unsigned.
+
 ## 3.6.0 (2026-12-30): the network layer signs what it sends
 
 Minor. Nothing was removed and no existing case, type or signature changed, so
