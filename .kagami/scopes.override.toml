@@ -27,14 +27,17 @@
 # expected_test_min rose 131 -> 138 to ADMIT those 7 tests. Raising a floor to let
 # new tests in is the procedure; lowering one to let a change through is the
 # violation ([[ratchet-baselines-are-contracts-never-raise-one-to-fit-your-change]]).
+# The streaming seams (HTTPStreamTransport / HTTPDownloadTransport) register in the BROAD
+# scope per BR-LS-09: they add three files under Sources/NetworkKit, so the package's broad
+# scope has them in its blast radius. 168 -> 177 ADMITS the 9 new tests.
 name = "NetKitTests"
 language = "swift"
 package_path = "."
 test_target_name = "NetKitTests"
 module_patterns = ["NetKitTests"]
-type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests", "UncheckedSendableRatchetTests", "RequestDecorationTests", "RequestDecorationScopeTests"]
-test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift", "**/NetworkKitTests/UncheckedSendableRatchetTests.swift", "**/NetworkKitTests/RequestDecorationTests.swift", "**/NetworkKitTests/RequestDecorationScopeTests.swift"]
-expected_test_min = 168
+type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests", "UncheckedSendableRatchetTests", "RequestDecorationTests", "RequestDecorationScopeTests", "HTTPStreamTransportTests", "HTTPDownloadTransportTests"]
+test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift", "**/NetworkKitTests/UncheckedSendableRatchetTests.swift", "**/NetworkKitTests/RequestDecorationTests.swift", "**/NetworkKitTests/RequestDecorationScopeTests.swift", "**/NetworkKitTests/HTTPStreamTransportTests.swift"]
+expected_test_min = 177
 timeout_seconds = 600
 description = "NetKit — the umami wire contract (config validation, endpoint body, UmamiAnswer acceptance) plus DLNA/SSDP and the NetworkService seam."
 
