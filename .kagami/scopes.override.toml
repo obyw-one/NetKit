@@ -32,9 +32,9 @@ language = "swift"
 package_path = "."
 test_target_name = "NetKitTests"
 module_patterns = ["NetKitTests"]
-type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests", "UncheckedSendableRatchetTests", "RequestDecorationTests"]
-test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift", "**/NetworkKitTests/UncheckedSendableRatchetTests.swift", "**/NetworkKitTests/RequestDecorationTests.swift"]
-expected_test_min = 156
+type_patterns = ["ContentDirectoryTests", "DIDLLiteTests", "DIDLParsingTests", "DLNATests", "DeviceDescriptionTests", "EndPointTests", "MediaItemTests", "MockNetworkServiceTests", "NetworkServiceTests", "NetworkServiceDecoderTests", "SOAPTests", "SSDPParsingTests", "SSDPSearchResponderTests", "SSDPSerializationTests", "SidecarMetadataTests", "UmamiAnswerTests", "UmamiAnswerAcceptanceTests", "UmamiEndPointTests", "UmamiEndPointNameTests", "UmamiTrackUseCaseTests", "UmamiReadClientTests", "URLSessionS3TransportTests", "TypedEndPointTests", "TypedNetworkClientTests", "UncheckedSendableRatchetTests", "RequestDecorationTests", "RequestDecorationScopeTests"]
+test_file_patterns = ["**/NetworkKitTests/DLNATests.swift", "**/NetworkKitTests/EndPointTests.swift", "**/NetworkKitTests/MockNetworkServiceTests.swift", "**/NetworkKitTests/NetworkServiceTests.swift", "**/NetworkKitTests/UmamiAnswerTests.swift", "**/NetworkKitTests/UmamiEndPointTests.swift", "**/NetworkKitTests/UmamiTrackUseCaseTests.swift", "**/NetworkKitTests/UmamiReadClientTests.swift", "**/NetworkKitTests/ObjectStore/URLSessionS3TransportTests.swift", "**/NetworkKitTests/UncheckedSendableRatchetTests.swift", "**/NetworkKitTests/RequestDecorationTests.swift", "**/NetworkKitTests/RequestDecorationScopeTests.swift"]
+expected_test_min = 168
 timeout_seconds = 600
 description = "NetKit — the umami wire contract (config validation, endpoint body, UmamiAnswer acceptance) plus DLNA/SSDP and the NetworkService seam."
 
@@ -124,3 +124,15 @@ test_file_patterns = ["**/NetworkKitTests/RequestDecorationTests.swift"]
 expected_test_min = 18
 timeout_seconds = 600
 description = "The request-decoration seam: NetworkProtocol decorates both the EndPoint and the TypedEndPoint request it builds. Run: kagami test --scope NetKitRequestDecoration --strict"
+
+[[scopes]]
+name = "NetKitDecorationScope"
+language = "swift"
+package_path = "."
+test_target_name = "NetKitTests"
+module_patterns = ["NetKitTests"]
+type_patterns = ["RequestDecorationScopeTests"]
+test_file_patterns = ["**/NetworkKitTests/RequestDecorationScopeTests.swift"]
+expected_test_min = 12
+timeout_seconds = 600
+description = "Decorators compose in order and fail closed on a collision, and a credential stays on its own hosts: a third-party endpoint carries no device signature."
