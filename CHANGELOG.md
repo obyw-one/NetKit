@@ -3,6 +3,32 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+## 3.7.0 (2027-01-01): a signature covers the exact bytes, and only on its own hosts
+
+Minor. Every change is additive: `OutgoingRequest.init` gains a defaulted `host:` parameter, so existing call sites compile unchanged.
+
+### Fixed
+
+- **NetworkKit builds on Linux again.** `RequestDecorating.swift` (3.6.0) used `URLRequest` without importing `FoundationNetworking`, so 3.6.0 did not compile on Linux.
+- **Decorators compose instead of replacing each other.** `RequestDecorationChain` applies an ordered list; two decorators setting the same header are refused, not silently resolved.
+- **A credential stays on its own hosts.** `OutgoingRequest` carries the request's `host`, and `HostScopedDecoration` confines a decorator to the hosts it is a credential for. A request with no host is not decorated (fails closed), so a device signature never reaches a third-party endpoint.
+
+### Added
+
+- **`CanonicalRequest`: the byte sequence a request signature covers.** `RequestEnvelope`,
+  `CanonicalRequest.bytes(...)` and `CanonicalRequest.sha256Hex(...)`. The client that signs and
+  the server that verifies must agree byte for byte, and a second implementation on either side
+  is a second chance to disagree — the failure then presents as an authentication bug rather than
+  as the drift it is. The format carries no key and performs no cryptography, so it ships without
+  a cryptography dependency. A test pins the exact bytes of a known envelope.
+- **`SigningDecorator`: a `RequestDecorating` that signs with a caller-supplied function.** The
+  network layer owns the bytes and never the key: the closure receives the canonical bytes and
+  returns the header value, so the algorithm and the key's custody stay in the package that owns
+  the identity. A signing function that throws fails the request closed rather than sending it
+  unsigned.
+
 ## 3.6.0 (2026-12-30): the network layer signs what it sends
 
 Minor. Nothing was removed and no existing case, type or signature changed, so
