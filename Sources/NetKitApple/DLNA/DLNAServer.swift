@@ -2,7 +2,6 @@
 import CoreKit
 import Foundation
 import Network
-import os
 
 /// A DLNA/UPnP Media Server that combines SSDP advertising with an HTTP file server.
 ///
@@ -36,7 +35,7 @@ public final class DLNAServer: Sendable {
     private let codec: any JSONCoding
 
     private let queue = NetKitQueueLabel.dlnaServer.makeQueue()
-    private let state = OSAllocatedUnfairLock(initialState: State())
+    private let state = LockedState(State())
 
     /// Called when the server is ready and the port is assigned. Called on the
     /// server's queue, hence `@Sendable`.

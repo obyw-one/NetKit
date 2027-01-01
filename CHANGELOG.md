@@ -3,7 +3,17 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 3.8.0 (2027-01-01): one signing decorator, and NetKit's locks are CoreKit's
+
+### Changed
+
+- **Source break on a 3.7.0 type, no adopters:** released as a minor on purpose (operator ruling); no repo in the fleet used `SigningDecorator` yet. If you did, drop `headerField` and return your headers from the signer.
+
+- **`SigningDecorator` hands the signer the `RequestEnvelope` and takes a header set back** (#55). The
+  signer reads the timestamp and nonce that are inside the bytes it signs, and may set more than
+  one header. `headerField` is gone: the signer names its own fields.
+
+- **NetKit's lock primitives are CoreKit `LockedState`** (#56): DLNA, SSDP and the S3 transport tests drop `OSAllocatedUnfairLock`/`NSLock`. DLNA media URLs now compose through `URL.appending(path:)`, so an item id is percent-encoded instead of pasted raw.
 
 ## 3.7.0 (2027-01-01): a signature covers the exact bytes, and only on its own hosts
 
@@ -511,7 +521,6 @@ No `@unchecked Sendable` remains in `Sources/`.
 - Measured against a live umami on 2026-10-28, six User-Agent variants: every
   one lacking an OS token came back `{"beep":"boop"}` with HTTP 200.
 
-
 ## [2.3.0] — 2026-10-28
 
 ### Added
@@ -542,7 +551,6 @@ No `@unchecked Sendable` remains in `Sources/`.
   its own events and then had nowhere to put the name on the wire. The gap had
   been there since v1.0.0 — zero occurrences of a top-level `name` in any tag
   `v1.0.0..v2.2.1`. Reported upstream rather than forked or vendored.
-
 
 ### Added
 

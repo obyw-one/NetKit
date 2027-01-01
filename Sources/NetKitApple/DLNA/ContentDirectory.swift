@@ -1,13 +1,10 @@
 #if canImport(Network)
+import class CoreKit.LockedState
 import Foundation
-import os
 
 /// UPnP Content Directory Service — manages and serves media item metadata as DIDL-Lite XML.
 public final class ContentDirectory: Sendable {
-    // The items live in one value behind the platform's own Sendable lock
-    // (not an `NSLock` beside a `var` under `@unchecked Sendable`), so the compiler
-    // checks that nothing reads or writes them outside `withLock`.
-    private let storage = OSAllocatedUnfairLock<[DLNAMediaItem]>(initialState: [])
+    private let storage = LockedState<[DLNAMediaItem]>([])
 
     public init() {}
 
@@ -91,11 +88,14 @@ extension ContentDirectory {
             let creatorTag = item.creator.map { "    <dc:creator>\(xmlEscape($0))</dc:creator>\n" } ?? ""
             let durationAttr = item.formattedDuration.map { " duration=\"\($0)\"" } ?? ""
             let sizeAttr = item.fileSize.map { " size=\"\($0)\"" } ?? ""
-            let resURL = "\(baseURL)/media/\(item.id)/\(xmlEscape(item.id)).\(item.fileExtension)"
+            let mediaBase = mediaURL(baseURL: baseURL, id: item.id)
+            let resURL = mediaBase
+                .appending(path: "\(xmlEscape(item.id)).\(item.fileExtension)")
+                .absoluteString
 
             let thumbnailTag: String
             if item.thumbnailPath != nil {
-                let thumbURL = "\(baseURL)/media/\(item.id)/thumbnail.jpg"
+                let thumbURL = mediaBase.appending(path: "thumbnail.jpg").absoluteString
                 thumbnailTag = "    <upnp:albumArtURI>\(thumbURL)</upnp:albumArtURI>\n"
             } else {
                 thumbnailTag = ""
@@ -132,6 +132,19 @@ extension ContentDirectory {
           </s:Body>
         </s:Envelope>
         """
+    }
+
+    /// The per-item media directory under `baseURL`, composed a component at a
+    /// time rather than spelled with separators.
+    ///
+    /// - Parameters:
+    ///   - baseURL: the server root, e.g. `http://10.0.0.1:8080`.
+    ///   - id: the media item identifier.
+    /// - Returns: `baseURL` with `media` and `id` appended; a file URL when
+    ///   `baseURL` does not parse, which keeps the caller total.
+    static func mediaURL(baseURL: String, id: String) -> URL {
+        let root = URL(string: baseURL) ?? URL(fileURLWithPath: baseURL)
+        return root.appending(path: "media").appending(path: id)
     }
 
     static func xmlEscape(_ string: String) -> String {

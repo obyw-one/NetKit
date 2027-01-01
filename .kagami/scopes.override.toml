@@ -145,6 +145,6 @@ test_target_name = "NetKitTests"
 module_patterns = ["NetKitTests"]
 type_patterns = ["CanonicalRequestTests", "SigningDecoratorTests"]
 test_file_patterns = ["**/NetworkKitTests/CanonicalRequestTests.swift"]
-expected_test_min = 10
+expected_test_min = 12
 timeout_seconds = 300
 description = "The signature's wire format and the decorator that applies it. Owns one file so no test runs under two scopes. Run: kagami test --scope NetKitCanonicalRequest --strict"
