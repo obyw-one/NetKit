@@ -5,6 +5,16 @@ All notable changes to NetKit are documented here. This project follows
 
 ## Unreleased
 
+## 3.7.0 (2027-01-01): a signature covers the exact bytes, and only on its own hosts
+
+Minor. Every change is additive: `OutgoingRequest.init` gains a defaulted `host:` parameter, so existing call sites compile unchanged.
+
+### Fixed
+
+- **NetworkKit builds on Linux again.** `RequestDecorating.swift` (3.6.0) used `URLRequest` without importing `FoundationNetworking`, so 3.6.0 did not compile on Linux.
+- **Decorators compose instead of replacing each other.** `RequestDecorationChain` applies an ordered list; two decorators setting the same header are refused, not silently resolved.
+- **A credential stays on its own hosts.** `OutgoingRequest` carries the request's `host`, and `HostScopedDecoration` confines a decorator to the hosts it is a credential for. A request with no host is not decorated (fails closed), so a device signature never reaches a third-party endpoint.
+
 ### Added
 
 - **`CanonicalRequest`: the byte sequence a request signature covers.** `RequestEnvelope`,
