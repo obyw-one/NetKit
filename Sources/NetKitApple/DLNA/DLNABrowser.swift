@@ -1,7 +1,7 @@
 #if canImport(Network)
+import class CoreKit.LockedState
 import Foundation
 import Network
-import os
 
 /// Delegate for DLNA server discovery events.
 public protocol DLNABrowserDelegate: AnyObject, Sendable {
@@ -12,7 +12,7 @@ public protocol DLNABrowserDelegate: AnyObject, Sendable {
 /// Client-side DLNA discovery — finds media servers on the local network and browses their content.
 ///
 /// `Sendable` without `@unchecked`: the known servers and the delegate are one
-/// value behind an `OSAllocatedUnfairLock`, so `servers` can be read from any
+/// value behind a `LockedState`, so `servers` can be read from any
 /// thread while discovery callbacks write it. Delegate calls happen outside the lock.
 public final class DLNABrowser: Sendable {
     /// A discovered DLNA media server.
@@ -37,7 +37,7 @@ public final class DLNABrowser: Sendable {
     }
 
     private let ssdpBrowser = SSDPBrowser(searchTarget: SSDPConstants.mediaServerType)
-    private let state = OSAllocatedUnfairLock(initialState: State())
+    private let state = LockedState(State())
     private let queue = NetKitQueueLabel.dlnaBrowser.makeQueue()
 
     /// Notified of discovered and lost servers, on the browser's queue.

@@ -1,13 +1,13 @@
 #if canImport(Network)
+import class CoreKit.LockedState
 import Foundation
-import os
 
 /// UPnP Content Directory Service — manages and serves media item metadata as DIDL-Lite XML.
 public final class ContentDirectory: Sendable {
     // The items live in one value behind the platform's own Sendable lock
     // (not an `NSLock` beside a `var` under `@unchecked Sendable`), so the compiler
     // checks that nothing reads or writes them outside `withLock`.
-    private let storage = OSAllocatedUnfairLock<[DLNAMediaItem]>(initialState: [])
+    private let storage = LockedState<[DLNAMediaItem]>([])
 
     public init() {}
 

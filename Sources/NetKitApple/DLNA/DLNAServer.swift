@@ -36,7 +36,7 @@ public final class DLNAServer: Sendable {
     private let codec: any JSONCoding
 
     private let queue = NetKitQueueLabel.dlnaServer.makeQueue()
-    private let state = OSAllocatedUnfairLock(initialState: State())
+    private let state = LockedState(State())
 
     /// Called when the server is ready and the port is assigned. Called on the
     /// server's queue, hence `@Sendable`.
