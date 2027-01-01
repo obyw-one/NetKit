@@ -102,35 +102,64 @@ struct CanonicalRequestTests {
 @Suite("SigningDecorator")
 struct SigningDecoratorTests {
 
-    @Test("the decorator signs exactly the canonical bytes of the request it is given")
+    @Test("the signer is handed the envelope, and signs exactly its canonical bytes")
     func signsCanonicalBytes() throws {
-        let seen = LockedState<Data?>(nil)
+        let seen = LockedState<RequestEnvelope?>(nil)
         let decorator = SigningDecorator(
-            headerField: "X-Device-Signature",
             now: { pinnedInstant },
             makeNonce: { "nonce-1" },
-            sign: { bytes in
-                seen.withLock { $0 = bytes }
-                return "signature-value"
+            sign: { envelope in
+                seen.withLock { $0 = envelope }
+                return ["X-Device-Signature": "signature-value"]
             })
 
         let headers = try decorator.headers(
             for: OutgoingRequest(method: "POST", path: "/api/v1/devices", body: pinnedBody))
 
         #expect(headers == ["X-Device-Signature": "signature-value"])
-        #expect(seen.withLock { $0 } == CanonicalRequest.bytes(for: pinnedEnvelope()))
+        let signed = try #require(seen.withLock { $0 })
+        #expect(CanonicalRequest.bytes(for: signed) == CanonicalRequest.bytes(for: pinnedEnvelope()))
+    }
+
+    /// The reason the envelope is passed rather than the bytes: a credential states the timestamp
+    /// and nonce its signature covers, and those are generated inside the decorator. A signer that
+    /// could not read them would have to parse the canonical bytes to rebuild its own header.
+    /// The rebuilt envelope here is what a verifier reconstructs from the headers alone.
+    @Test("the signer can publish the timestamp and nonce that are inside the bytes it signed")
+    func signerCanPublishWhatItSigned() throws {
+        let decorator = SigningDecorator(
+            now: { pinnedInstant },
+            makeNonce: { "nonce-1" },
+            sign: { envelope in
+                [
+                    "X-Signature": "signed:\(CanonicalRequest.bytes(for: envelope).count)",
+                    "X-Issued-At": String(Int(envelope.timestamp.timeIntervalSince1970)),
+                    "X-Nonce": envelope.nonce,
+                ]
+            })
+
+        let headers = try decorator.headers(
+            for: OutgoingRequest(method: "POST", path: "/api/v1/devices", body: pinnedBody))
+
+        #expect(headers["X-Issued-At"] == "1700000000")
+        #expect(headers["X-Nonce"] == "nonce-1")
+
+        let rebuilt = RequestEnvelope(
+            method: "POST", path: "/api/v1/devices", body: pinnedBody,
+            timestamp: Date(timeIntervalSince1970: TimeInterval(headers["X-Issued-At"]!)!),
+            nonce: headers["X-Nonce"]!)
+        #expect(CanonicalRequest.bytes(for: rebuilt) == CanonicalRequest.bytes(for: pinnedEnvelope()))
     }
 
     @Test("a request with no body signs the digest of zero bytes, not a missing field")
     func bodilessRequestSignsEmptyDigest() throws {
         let seen = LockedState<Data?>(nil)
         let decorator = SigningDecorator(
-            headerField: "X-Device-Signature",
             now: { pinnedInstant },
             makeNonce: { "nonce-1" },
-            sign: { bytes in
-                seen.withLock { $0 = bytes }
-                return "signature-value"
+            sign: { envelope in
+                seen.withLock { $0 = CanonicalRequest.bytes(for: envelope) }
+                return ["X-Device-Signature": "signature-value"]
             })
 
         _ = try decorator.headers(for: OutgoingRequest(method: "GET", path: "/api/v1/devices"))
@@ -139,12 +168,24 @@ struct SigningDecoratorTests {
         #expect(seen.withLock { $0 } == Data(expected.utf8))
     }
 
+    @Test("a signer may set more than one header")
+    func signerMaySetSeveralHeaders() throws {
+        let decorator = SigningDecorator(
+            now: { pinnedInstant },
+            makeNonce: { "nonce-1" },
+            sign: { _ in ["X-Signature": "sig", "X-Key-Id": "device-1"] })
+
+        let headers = try decorator.headers(for: OutgoingRequest(method: "GET", path: "/devices"))
+
+        #expect(headers == ["X-Signature": "sig", "X-Key-Id": "device-1"])
+    }
+
     /// A decoration that exists to authenticate a call must fail closed: sending the call
     /// unsigned would turn a credential problem into a silent authorisation change.
     @Test("a signing function that throws fails the request rather than sending it unsigned")
     func throwingSignerFailsClosed() {
         struct NoKey: Error {}
-        let decorator = SigningDecorator(headerField: "X-Device-Signature") { _ in throw NoKey() }
+        let decorator = SigningDecorator { _ in throw NoKey() }
 
         #expect(throws: NetworkError.self) {
             try decorator.headers(for: OutgoingRequest(method: "POST", path: "/devices"))
@@ -155,18 +196,17 @@ struct SigningDecoratorTests {
     func nonceAndTimestampAreInjected() throws {
         let counter = LockedState<Int>(0)
         let decorator = SigningDecorator(
-            headerField: "X-Device-Signature",
             now: { pinnedInstant },
             makeNonce: {
                 counter.withLock { $0 += 1 }
                 return "nonce-\(counter.withLock { $0 })"
             },
-            sign: { String(bytes: $0, encoding: .utf8) ?? "" })
+            sign: { ["X-Device-Signature": $0.nonce] })
 
         let first = try decorator.headers(for: OutgoingRequest(method: "GET", path: "/devices"))
         let second = try decorator.headers(for: OutgoingRequest(method: "GET", path: "/devices"))
 
-        #expect(first["X-Device-Signature"]?.hasSuffix("nonce-1") == true)
-        #expect(second["X-Device-Signature"]?.hasSuffix("nonce-2") == true)
+        #expect(first["X-Device-Signature"] == "nonce-1")
+        #expect(second["X-Device-Signature"] == "nonce-2")
     }
 }

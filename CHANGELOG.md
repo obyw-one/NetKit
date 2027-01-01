@@ -5,6 +5,12 @@ All notable changes to NetKit are documented here. This project follows
 
 ## Unreleased
 
+### Changed
+
+- **`SigningDecorator` hands the signer the `RequestEnvelope` and takes a header set back.** The
+  signer reads the timestamp and nonce that are inside the bytes it signs, and may set more than
+  one header. `headerField` is gone: the signer names its own fields.
+
 ## 3.7.0 (2027-01-01): a signature covers the exact bytes, and only on its own hosts
 
 Minor. Every change is additive: `OutgoingRequest.init` gains a defaulted `host:` parameter, so existing call sites compile unchanged.
