@@ -4,9 +4,6 @@ import Foundation
 
 /// UPnP Content Directory Service — manages and serves media item metadata as DIDL-Lite XML.
 public final class ContentDirectory: Sendable {
-    // The items live in one value behind the platform's own Sendable lock
-    // (not an `NSLock` beside a `var` under `@unchecked Sendable`), so the compiler
-    // checks that nothing reads or writes them outside `withLock`.
     private let storage = LockedState<[DLNAMediaItem]>([])
 
     public init() {}
@@ -145,7 +142,7 @@ extension ContentDirectory {
     ///   - id: the media item identifier.
     /// - Returns: `baseURL` with `media` and `id` appended; a file URL when
     ///   `baseURL` does not parse, which keeps the caller total.
-    func mediaURL(baseURL: String, id: String) -> URL {
+    static func mediaURL(baseURL: String, id: String) -> URL {
         let root = URL(string: baseURL) ?? URL(fileURLWithPath: baseURL)
         return root.appending(path: "media").appending(path: id)
     }

@@ -2,7 +2,6 @@
 import CoreKit
 import Foundation
 import Network
-import os
 
 /// A DLNA/UPnP Media Server that combines SSDP advertising with an HTTP file server.
 ///
