@@ -3,6 +3,14 @@
 All notable changes to NetKit are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## 3.9.0 (2027-01-01): streaming and download seams
+
+Additive: nothing existing changes.
+
+- `HTTPStreamTransport`: a response body as an async sequence of chunks. The status is known before the first chunk; chunks carry no framing, so a consumer that splits on tokens must handle a token across two chunks.
+- `HTTPDownloadTransport`: a download with progress; `fraction` is `nil`, not zero, when the server sends no Content-Length.
+- Live `URLSession` conformances for both, built on Linux too (FoundationNetworking), and two mocks that take chunk boundaries as a fixture (#57).
+
 ## 3.8.0 (2027-01-01): one signing decorator, and NetKit's locks are CoreKit's
 
 ### Changed
