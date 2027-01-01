@@ -1,5 +1,8 @@
 import CoreKit
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// One request as it will go on the wire, offered to a decorator before it is sent.
 ///
