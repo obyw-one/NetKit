@@ -28,12 +28,12 @@ public struct MockStreamTransport: HTTPStreamTransport {
     ///   - error: what to throw; ignored when `failAfter` is nil.
     public init(
         chunks: [Data],
-        response: URLResponse = HTTPURLResponse(),
+        response: URLResponse? = nil,
         failAfter: Int? = nil,
         error: (any Error)? = nil
     ) {
         self.chunks = chunks
-        self.response = response
+        self.response = response ?? URLResponse.unremarkablePlaceholder
         self.failAfter = failAfter
         self.error = error
     }
@@ -76,12 +76,12 @@ public struct MockDownloadTransport: HTTPDownloadTransport {
     public init(
         body: Data = Data(),
         steps: [HTTPDownloadProgress] = [],
-        response: URLResponse = HTTPURLResponse(),
+        response: URLResponse? = nil,
         failure: HTTPDownloadError? = nil
     ) {
         self.body = body
         self.steps = steps
-        self.response = response
+        self.response = response ?? URLResponse.unremarkablePlaceholder
         self.failure = failure
     }
 
@@ -97,4 +97,19 @@ public struct MockDownloadTransport: HTTPDownloadTransport {
         try body.write(to: url)
         return (url, response)
     }
+}
+
+/// The response a mock returns when the test says nothing about it.
+///
+/// Built with the non-failable `URLResponse` initialiser rather than
+/// `HTTPURLResponse()`: swift-corelibs-foundation declares no no-argument
+/// initialiser, so the convenient spelling compiles on Darwin and fails on
+/// Linux. A test that cares about the status passes its own `HTTPURLResponse`.
+private extension URLResponse {
+    static let unremarkablePlaceholder = URLResponse(
+        url: FileManager.default.temporaryDirectory,
+        mimeType: nil,
+        expectedContentLength: -1,
+        textEncodingName: nil
+    )
 }

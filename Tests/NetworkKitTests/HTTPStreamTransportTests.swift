@@ -1,8 +1,10 @@
 import class CoreKit.LockedState
 import Foundation
 import Testing
-
 @testable import NetKit
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 @Suite("HTTPStreamTransport — the body arrives in pieces, and the pieces are the hard part")
 struct HTTPStreamTransportTests {
