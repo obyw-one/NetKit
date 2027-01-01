@@ -1,7 +1,7 @@
 #if canImport(Network)
+import class CoreKit.LockedState
 import Foundation
 import Network
-import os
 
 /// Delegate for SSDP device discovery events.
 public protocol SSDPDelegate: AnyObject, Sendable {
@@ -14,7 +14,7 @@ public protocol SSDPDelegate: AnyObject, Sendable {
 /// Advertises a UPnP device on the local network via SSDP NOTIFY multicast.
 ///
 /// `Sendable` without `@unchecked`: the connection and the timer are the only
-/// mutable state, they live in one value behind an `OSAllocatedUnfairLock`, and
+/// mutable state, they live in one value behind a `LockedState`, and
 /// `start()` / `stop()` may be called from any thread. The Network framework's
 /// callbacks run on `queue`; they never hold the lock while calling out.
 public final class SSDPAdvertiser: Sendable {
@@ -28,7 +28,7 @@ public final class SSDPAdvertiser: Sendable {
     private let server: String
     private let deviceType: String
 
-    private let state = OSAllocatedUnfairLock(initialState: State())
+    private let state = LockedState(State())
     private let queue = NetKitQueueLabel.ssdpAdvertiser.makeQueue()
 
     public init(
@@ -133,7 +133,7 @@ public final class SSDPSearchResponder: Sendable {
     private let server: String
     private let deviceType: String
 
-    private let listener = OSAllocatedUnfairLock<NWListener?>(initialState: nil)
+    private let listener = LockedState<NWListener?>(nil)
     private let queue = NetKitQueueLabel.ssdpSearchResponder.makeQueue()
 
     public init(
@@ -216,7 +216,7 @@ public final class SSDPSearchResponder: Sendable {
 /// NWListener alone cannot receive multicast traffic.
 ///
 /// `Sendable` without `@unchecked`: the group, the search connection, the set of
-/// known USNs and the delegate are one value behind an `OSAllocatedUnfairLock`.
+/// known USNs and the delegate are one value behind a `LockedState`.
 /// The delegate is called OUTSIDE the lock, on `queue`.
 public final class SSDPBrowser: Sendable {
     private struct State {
@@ -227,7 +227,7 @@ public final class SSDPBrowser: Sendable {
     }
 
     private let searchTarget: String
-    private let state = OSAllocatedUnfairLock(initialState: State())
+    private let state = LockedState(State())
     private let queue = NetKitQueueLabel.ssdpBrowser.makeQueue()
 
     /// Notified of discovered and lost devices, on the browser's queue.
